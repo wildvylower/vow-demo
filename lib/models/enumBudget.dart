@@ -2,7 +2,7 @@ enum budgetStatus { DP, paid, pending }
 
 enum filterBudget { noFilter, DP, paid, pending }
 
-// Update Enum Category sesuai list baru
+
 enum Category {
   venue,
   mc,
@@ -26,7 +26,6 @@ enum Category {
 
 String getStatusText(budgetStatus option) => option.name.toUpperCase();
 
-// Helper untuk menampilkan Teks di UI (Spasi & Simbol)
 String getCategoryUIText(Category option) {
   switch (option) {
     case Category.music_entertainment:
@@ -48,7 +47,6 @@ String getCategoryUIText(Category option) {
   }
 }
 
-// Helper untuk mengirim nilai ke Database (Format Enum Postgres: UPPERCASE_UNDERSCORE)
 String getCategoryDBValue(Category option) {
   switch (option) {
     case Category.music_entertainment:
@@ -70,7 +68,6 @@ String getCategoryDBValue(Category option) {
   }
 }
 
-// Helper untuk Filter Header
 String getFilterText(filterBudget option) {
   switch (option) {
     case filterBudget.noFilter:

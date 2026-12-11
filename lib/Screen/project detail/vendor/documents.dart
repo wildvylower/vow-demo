@@ -6,7 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:vow_web/widgets/addButton.dart'; // Import CustomButton
+import 'package:vow_web/widgets/addButton.dart'; 
 
 class DocumentsPage extends StatefulWidget {
   final String projectId;
@@ -227,14 +227,12 @@ class _DocumentsPageState extends State<DocumentsPage> {
               ? const Center(child: CircularProgressIndicator())
               : Column(
                 children: [
-                  // --- HEADER (Diberi Container Putih & Shadow Tipis agar tegas) ---
                   Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      // Opsional: Tambah shadow bawah header agar terpisah dari konten scroll
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.03),
+                          color: Colors.black.withValues(alpha :0.03),
                           offset: Offset(0, 2),
                           blurRadius: 5,
                         ),
@@ -263,7 +261,6 @@ class _DocumentsPageState extends State<DocumentsPage> {
                     ),
                   ),
 
-                  // --- GRID FILES (DIBUNGKUS CLIPRECT) ---
                   Expanded(
                     child:
                         _documents.isEmpty
@@ -286,13 +283,12 @@ class _DocumentsPageState extends State<DocumentsPage> {
                                 ],
                               ),
                             )
-                            // PERBAIKAN: ClipRect mencegah shadow tembus ke header
                             : ClipRect(
                               child: GridView.builder(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 20,
                                   vertical:
-                                      20, // Beri jarak atas agar shadow card row 1 tidak terpotong jelek
+                                      20,
                                 ),
                                 gridDelegate:
                                     SliverGridDelegateWithMaxCrossAxisExtent(
@@ -498,7 +494,6 @@ class _DocumentsPageState extends State<DocumentsPage> {
   }
 }
 
-// --- DIALOGS CUSTOM (Consistent Style) ---
 
 class RenameFileDialog extends StatefulWidget {
   final String oldName;
@@ -728,7 +723,7 @@ class DeleteFileDialog extends StatelessWidget {
                     Navigator.pop(context);
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xffDE6060), // Merah
+                    backgroundColor: const Color(0xffDE6060), 
                     foregroundColor: Colors.white,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(

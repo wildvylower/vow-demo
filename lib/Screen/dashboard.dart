@@ -20,14 +20,13 @@ class Dashboard extends StatefulWidget {
 }
 
 class _DashboardState extends State<Dashboard> {
-  // Key untuk Header
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   String? dropdownValue;
   List<Map<String, dynamic>> projectList = [];
   Map<String, dynamic>? currentProjectData;
+  bool _isLoadingProjects = true;
 
-  // Variable untuk menyimpan nama user
   String _userFullName = '';
 
   @override
@@ -37,7 +36,6 @@ class _DashboardState extends State<Dashboard> {
     _fetchProjects();
   }
 
-  // --- FETCH USER PROFILE (NAMA) ---
   Future<void> _fetchUserProfile() async {
     try {
       final user = Supabase.instance.client.auth.currentUser;
@@ -64,24 +62,26 @@ class _DashboardState extends State<Dashboard> {
     final supabase = Supabase.instance.client;
     final user = supabase.auth.currentUser;
 
-    if (user == null) return;
+    if (user == null) {
+      if (mounted) setState(() => _isLoadingProjects = false);
+      return;
+    }
 
     try {
       dynamic data;
 
-      // --- LOGIKA 1: JIKA YANG LOGIN ADALAH CLIENT ---
       if (widget.userRole.toLowerCase() == 'client') {
-        // Client hanya melihat project yang dilink ke akun mereka
         data = await supabase
             .from('projects')
             .select('id, project_name, event_date')
             .eq('linked_client_id', user.id)
             .order('created_at');
-      }
-      // --- LOGIKA 2: JIKA MANAJER / TIM INTERNAL ---
-      else {
+      } else {
         final managerId = await getActiveManagerId();
-        if (managerId.isEmpty) return;
+        if (managerId.isEmpty) {
+          if (mounted) setState(() => _isLoadingProjects = false);
+          return;
+        }
 
         data = await supabase
             .from('projects')
@@ -91,7 +91,6 @@ class _DashboardState extends State<Dashboard> {
             .order('created_at');
       }
 
-      // --- PROSES DATA ---
       final prefs = await SharedPreferences.getInstance();
       final lastSelectedId = prefs.getString('last_selected_project_id');
 
@@ -100,7 +99,6 @@ class _DashboardState extends State<Dashboard> {
           projectList = List<Map<String, dynamic>>.from(data);
 
           if (projectList.isNotEmpty) {
-            // Cek apakah pilihan terakhir masih valid
             bool isLastIdValid = projectList.any(
               (p) => p['id'] == lastSelectedId,
             );
@@ -111,19 +109,19 @@ class _DashboardState extends State<Dashboard> {
                 (p) => p['id'] == lastSelectedId,
               );
             } else {
-              // Default ke project pertama
               dropdownValue = projectList[0]['id'];
               currentProjectData = projectList[0];
             }
           } else {
-            // Jika tidak ada project sama sekali
             dropdownValue = null;
             currentProjectData = null;
           }
+          _isLoadingProjects = false;
         });
       }
     } catch (e) {
       debugPrint("Error fetching projects: $e");
+      if (mounted) setState(() => _isLoadingProjects = false);
     }
   }
 
@@ -161,7 +159,6 @@ class _DashboardState extends State<Dashboard> {
     final isTablet = ResponsiveBreakpoints.of(context).isTablet;
     final horizontalPadding = isMobile ? 20.0 : (isTablet ? 70.0 : 90.0);
 
-    // Cek apakah user adalah Client (case insensitive)
     bool isClient = widget.userRole.toLowerCase() == 'client';
 
     return Scaffold(
@@ -191,7 +188,6 @@ class _DashboardState extends State<Dashboard> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Header Dashboard & Dropdown Project
                           ResponsiveRowColumn(
                             layout:
                                 isMobile
@@ -262,7 +258,13 @@ class _DashboardState extends State<Dashboard> {
                                       child: DropdownButton<String>(
                                         value: dropdownValue,
                                         isExpanded: true,
-                                        hint: const Text("Loading..."),
+                                        hint: Text(
+                                          _isLoadingProjects
+                                              ? "Loading..."
+                                              : (projectList.isEmpty
+                                                  ? "Tidak ada data"
+                                                  : "Select Event"),
+                                        ),
                                         icon: FaIcon(
                                           FontAwesomeIcons.chevronDown,
                                           size: 14 * scaleFactor,
@@ -296,9 +298,18 @@ class _DashboardState extends State<Dashboard> {
                           ),
                           SizedBox(height: 20 * scaleFactor),
 
-                          // Main Content Area
-                          dropdownValue == null
-                              ? const Center(child: Text("No project selected"))
+                          _isLoadingProjects
+                              ? const Center(
+                                child: CircularProgressIndicator(),
+                              )
+                              : dropdownValue == null
+                              ? Center(
+                                child: Text(
+                                  projectList.isEmpty
+                                      ? "Tidak ada data project"
+                                      : "No project selected",
+                                ),
+                              )
                               : StreamBuilder<List<Map<String, dynamic>>>(
                                 stream: Supabase.instance.client
                                     .from('tasks')
@@ -314,11 +325,8 @@ class _DashboardState extends State<Dashboard> {
                                   final tasks = snapshot.data!;
                                   final now = DateTime.now();
 
-                                  // Statistik Logic
                                   final totalTaskCount = tasks.length;
 
-                                  // -- PERBAIKAN LOGIKA FILTER --
-                                  // Pastikan status dicek secara case-insensitive
                                   final overdueCount =
                                       tasks.where((t) {
                                         if (t['due_date'] == null) return false;
@@ -342,8 +350,6 @@ class _DashboardState extends State<Dashboard> {
                                     currentProjectData?['event_date'],
                                   );
 
-                                  // Attention List (Pending & Due Date terdekat)
-                                  // HANYA MENAMPILKAN YANG BELUM SELESAI
                                   final pendingTasks =
                                       tasks.where((t) {
                                           final status =
@@ -364,7 +370,6 @@ class _DashboardState extends State<Dashboard> {
                                   final attentionList =
                                       pendingTasks.take(2).toList();
 
-                                  // Activity List (Semua task, diurutkan updated_at)
                                   final recentTasks =
                                       List<Map<String, dynamic>>.from(
                                         tasks,
@@ -393,12 +398,10 @@ class _DashboardState extends State<Dashboard> {
                                       columnSpacing: 10,
                                       rowSpacing: 10,
                                       children: [
-                                        // Left Section
                                         ResponsiveRowColumnItem(
                                           rowFlex: 3,
                                           child: Column(
                                             children: [
-                                              // Row 1: Task Card + List
                                               ResponsiveRowColumn(
                                                 layout:
                                                     isMobile
@@ -435,7 +438,6 @@ class _DashboardState extends State<Dashboard> {
                                               ),
                                               SizedBox(height: 8 * scaleFactor),
 
-                                              // Row 2: Three Cards
                                               ResponsiveRowColumn(
                                                 layout:
                                                     isMobile
@@ -480,7 +482,6 @@ class _DashboardState extends State<Dashboard> {
                                               ),
                                               SizedBox(height: 8 * scaleFactor),
 
-                                              // Row 3: Need Your Attention Card
                                               if (!isClient)
                                                 ResponsiveRowColumn(
                                                   layout:
@@ -501,7 +502,6 @@ class _DashboardState extends State<Dashboard> {
                                           ),
                                         ),
 
-                                        // Right Section (Latest Activity)
                                         ResponsiveRowColumnItem(
                                           rowFlex: 1,
                                           child: LatestActivity(
@@ -529,7 +529,6 @@ class _DashboardState extends State<Dashboard> {
     );
   }
 
-  // --- WIDGET HELPERS ---
 
   Widget Task(double scale, bool isMobile, String count, bool isClient) {
     final effectiveScale = isMobile ? 1.0 : scale;
@@ -895,16 +894,13 @@ class _DashboardState extends State<Dashboard> {
                         separator: Gap(8 * scale),
                         items:
                             activities.map((t) {
-                              // --- UPDATE: FORMAT STATUS KONSISTEN ---
                               String rawStatus =
                                   (t['status'] ?? 'unknown').toString();
                               String displayStatus;
 
-                              // Cek khusus untuk 'todo' agar dipisah jadi 'TO DO'
                               if (rawStatus.toLowerCase() == 'todo') {
                                 displayStatus = 'TO DO';
                               } else {
-                                // Status lain replace underscore & uppercase
                                 displayStatus =
                                     rawStatus
                                         .replaceAll('_', ' ')

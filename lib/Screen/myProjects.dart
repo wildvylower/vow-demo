@@ -16,7 +16,7 @@ import 'dart:convert';
 import 'package:phone_form_field/phone_form_field.dart';
 
 class Event extends StatefulWidget {
-  final Function(Widget, {int? menuIndex})? onNavigate; //utk navigasi sidebar
+  final Function(Widget, {int? menuIndex})? onNavigate;
   const Event({super.key, this.onNavigate});
 
   @override
@@ -30,7 +30,6 @@ class _EventState extends State<Event> {
   filterOptions selectedSort = filterOptions.all;
   Stream<List<Map<String, dynamic>>>? _projectStream;
 
-  // State untuk Role Check
   String? _userRole;
   bool _checkingRole = true;
 
@@ -40,26 +39,21 @@ class _EventState extends State<Event> {
     _checkUserRole();
   }
 
-// fungsi utk cek user role
   Future<void> _checkUserRole() async {
     try {
-      final user = Supabase.instance.client.auth.currentUser; // ambil user saat ini
+      final user = Supabase.instance.client.auth.currentUser;
       if (user != null) {
         final data =
-        // ambil role dari tabel profiles
             await Supabase.instance.client
                 .from('profiles')
                 .select('role')
                 .eq('id', user.id)
                 .maybeSingle();
-         // set state sesuai role
         if (mounted) {
           setState(() {
             _userRole = data?['role'];
             _checkingRole = false;
           });
-
-          // hnya load data jika BUKAN client
           if (_userRole != 'client') {
             _initStream();
           }
@@ -71,26 +65,21 @@ class _EventState extends State<Event> {
     }
   }
 
-  //projects auto update 
   Future<void> _initStream() async {
-    final managerId = await getActiveManagerId(); //ambil id manager yg login
+    final managerId = await getActiveManagerId();
     if (managerId.isEmpty) return;
 
     setState(() {
       _projectStream = Supabase.instance.client
           .from('projects')
           .stream(primaryKey: ['id'])
-          .eq(
-            'owner_id',
-            managerId,
-          ) // Filter agar hanya project milik manager ini yang muncul
+          .eq('owner_id', managerId)
           .order('created_at');
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    // loading Role
     if (_checkingRole) {
       return const Scaffold(
         backgroundColor: Colors.white,
@@ -98,12 +87,10 @@ class _EventState extends State<Event> {
       );
     }
 
-
     final isMobile = ResponsiveBreakpoints.of(context).isMobile;
     final isTablet = ResponsiveBreakpoints.of(context).isTablet;
-    final horizontalPadding = isMobile ? 20.0 : (isTablet ? 70.0 : 90.0); // padding responsif
+    final horizontalPadding = isMobile ? 20.0 : (isTablet ? 70.0 : 90.0);
 
-    //logic permission add button
     final bool canAddProject = _userRole == 'MANAJEMEN_WO';
 
     return Scaffold(
@@ -124,7 +111,6 @@ class _EventState extends State<Event> {
                 children: [
                   Header(scaffoldKey: _scaffoldKey),
                   SizedBox(height: isMobile ? 20 : 20 * scaleFactor),
-                  //header
                   Padding(
                     padding: EdgeInsets.symmetric(
                       horizontal: horizontalPadding,
@@ -139,7 +125,6 @@ class _EventState extends State<Event> {
                     ),
                   ),
                   SizedBox(height: isMobile ? 20 : 20 * scaleFactor),
-                  //filter dan add button
                   Padding(
                     padding: EdgeInsets.symmetric(
                       horizontal: horizontalPadding,
@@ -157,55 +142,31 @@ class _EventState extends State<Event> {
                   ),
                   SizedBox(height: isMobile ? 20 : 20 * scaleFactor),
 
-                  //list projects
                   Expanded(
-                    child: StreamBuilder<List<Map<String, dynamic>>>( //listen perubahan data dr supabase agar ui otomatis berubah
+                    child: StreamBuilder<List<Map<String, dynamic>>>(
                       stream: _projectStream,
                       builder: (context, snapshot) {
                         if (snapshot.hasError) {
-                          return Center(
-                            child: Text('Error: ${snapshot.error}'),
-                          );
+                          return Center(child: Text('Error: ${snapshot.error}'));
                         }
                         if (!snapshot.hasData) {
-                          return const Center(
-                            child: CircularProgressIndicator(),
-                          );
+                          return const Center(child: CircularProgressIndicator());
                         }
 
                         final projects = snapshot.data!;
-                        //project yang di filter
                         final filteredProjects =
                             projects.where((project) {
-                              final status =
-                                  (project['status'] ?? '')
-                                      .toString()
-                                      .toLowerCase();
-
-                              if (selectedSort == filterOptions.all) {
-                                return true;
-                              }
-                              if (selectedSort == filterOptions.ongoing &&
-                                  status == 'on_going') {
-                                return true;
-                              }
-                              if (selectedSort == filterOptions.done &&
-                                  status == 'completed') {
-                                return true;
-                              }
-                              if (selectedSort == filterOptions.cancelled &&
-                                  status == 'cancelled') {
-                                return true;
-                              }
+                              final status = (project['status'] ?? '').toString().toLowerCase();
+                              if (selectedSort == filterOptions.all) return true;
+                              if (selectedSort == filterOptions.ongoing && status == 'on_going') return true;
+                              if (selectedSort == filterOptions.done && status == 'completed') return true;
+                              if (selectedSort == filterOptions.cancelled && status == 'cancelled') return true;
                               return false;
                             }).toList();
 
                         if (filteredProjects.isEmpty) {
-                          return const Center(
-                            child: Text("No projects found."),
-                          );
+                          return const Center(child: Text("No projects found."));
                         }
-                        //tampilan grid projects
                         return SingleChildScrollView(
                           child: Padding(
                             padding: EdgeInsets.only(
@@ -216,13 +177,11 @@ class _EventState extends State<Event> {
                             child: ResponsiveGridView.builder(
                               physics: const NeverScrollableScrollPhysics(),
                               gridDelegate: ResponsiveGridDelegate(
-                                //kalo mobile hanya buat jadi 1 kolom full 
                                 minCrossAxisExtent: isMobile ? 600 : 280,
                                 maxCrossAxisExtent: isMobile ? 600 : 500,
                                 mainAxisSpacing: 15,
                                 crossAxisSpacing: 15,
-                                childAspectRatio:
-                                    isMobile ? 1.6 : (isTablet ? 2.0 : 2.3),
+                                childAspectRatio: isMobile ? 1.6 : (isTablet ? 2.0 : 2.3),
                               ),
                               shrinkWrap: true,
                               itemCount: filteredProjects.length,
@@ -247,21 +206,15 @@ class _EventState extends State<Event> {
     );
   }
 
-//utk mendapatkan teks filter
   String getFilterText(filterOptions option) {
     switch (option) {
-      case filterOptions.all:
-        return 'Filter : All Projects';
-      case filterOptions.ongoing:
-        return 'Filter : On-Going';
-      case filterOptions.done:
-        return 'Filter : Done';
-      case filterOptions.cancelled:
-        return 'Filter : Cancelled';
+      case filterOptions.all: return 'Filter : All Projects';
+      case filterOptions.ongoing: return 'Filter : On-Going';
+      case filterOptions.done: return 'Filter : Done';
+      case filterOptions.cancelled: return 'Filter : Cancelled';
     }
   }
 
-//widget filter button
   Widget filterButton(double scale, bool isMobile) {
     return FilterDropdown<filterOptions>(
       selectedValue: selectedSort,
@@ -274,15 +227,10 @@ class _EventState extends State<Event> {
         FilterOption(label: 'Done', value: filterOptions.done),
         FilterOption(label: 'Cancelled', value: filterOptions.cancelled),
       ],
-      onChanged: (value) {
-        setState(() {
-          selectedSort = value;
-        });
-      },
+      onChanged: (value) => setState(() => selectedSort = value),
     );
   }
 
-//widget add project button
   Widget addProject(double scale, bool isMobile) {
     return CustomButton(
       label: 'New Project',
@@ -292,9 +240,7 @@ class _EventState extends State<Event> {
           context: context,
           builder: (context) => const CreateProjectModal(),
         );
-        if (result == true) {
-          _initStream();
-        }
+        if (result == true) _initStream();
       },
       scale: scale,
       isMobile: isMobile,
@@ -302,48 +248,34 @@ class _EventState extends State<Event> {
   }
 }
 
-// widget grid item project
 class GridItem extends StatelessWidget {
   final Map<String, dynamic> project;
   final Function(Widget, {int? menuIndex})? onNavigate;
   const GridItem({super.key, required this.project, required this.onNavigate});
 
-//warna status bg sesuai status
   Color _getStatusBgColor(String status) {
     switch (status.toLowerCase()) {
-      case 'on_going':
-        return const Color(0xffE6F7ED);
+      case 'on_going': return const Color(0xffE6F7ED);
       case 'completed':
-      case 'done':
-        return const Color(0xffE6F7FF);
-      case 'cancelled':
-        return const Color(0xffFEEBEB);
-      default:
-        return const Color(0xffEDEDED);
+      case 'done': return const Color(0xffE6F7FF);
+      case 'cancelled': return const Color(0xffFEEBEB);
+      default: return const Color(0xffEDEDED);
     }
   }
 
-//warna teks labelnya
   Color _getStatusTextColor(String status) {
     switch (status.toLowerCase()) {
-      case 'on_going':
-        return Colors.green;
+      case 'on_going': return Colors.green;
       case 'completed':
-      case 'done':
-        return const Color(0xff0095FF);
-      case 'cancelled':
-        return Colors.red;
-      default:
-        return const Color(0xff5E5757);
+      case 'done': return const Color(0xff0095FF);
+      case 'cancelled': return Colors.red;
+      default: return const Color(0xff5E5757);
     }
   }
 
-//utk hitung progress
   double _calculateTimeProgress() {
     try {
-      if (project['created_at'] == null || project['event_date'] == null) {
-        return 0.0;
-      }
+      if (project['created_at'] == null || project['event_date'] == null) return 0.0;
       final created = DateTime.parse(project['created_at']);
       final event = DateTime.parse(project['event_date']);
       final now = DateTime.now();
@@ -370,7 +302,6 @@ class GridItem extends StatelessWidget {
       builder: (context, constraints) {
         final availableWidth = constraints.maxWidth;
         final scaleFactor = (availableWidth / 350).clamp(0.7, 1.0);
-        //navigate ke project detail
         return GestureDetector(
           onTap: () {
             onNavigate?.call(
@@ -380,7 +311,7 @@ class GridItem extends StatelessWidget {
               ),
             );
           },
-          child: Container( //container gridnya
+          child: Container(
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(10),
@@ -478,10 +409,7 @@ class GridItem extends StatelessWidget {
                   maxSteps: 100,
                   currentStep: (progressValue * 100).toInt(),
                   progressType: LinearProgressBar.progressTypeLinear,
-                  progressColor:
-                      progressValue > 0.9
-                          ? const Color(0xffDE6060)
-                          : const Color(0xff917492),
+                  progressColor: progressValue > 0.9 ? const Color(0xffDE6060) : const Color(0xff917492),
                   backgroundColor: const Color(0xffEDEDED),
                   minHeight: 6 * scaleFactor,
                   borderRadius: BorderRadius.circular(10),
@@ -495,219 +423,110 @@ class GridItem extends StatelessWidget {
   }
 }
 
-//untuk create project dan acc client
 class CreateProjectModal extends StatefulWidget {
   const CreateProjectModal({super.key});
-
   @override
   State<CreateProjectModal> createState() => _CreateProjectModalState();
 }
 
 class _CreateProjectModalState extends State<CreateProjectModal> {
   final _formKey = GlobalKey<FormState>();
-
   final _projectNameController = TextEditingController();
   final _venueController = TextEditingController();
   final _dateController = TextEditingController();
   late PhoneController _phoneController;
 
-  final _clientNameController = TextEditingController();
-  final _clientEmailController = TextEditingController();
-  final _clientPasswordController = TextEditingController();
-
+  List<Map<String, dynamic>> _availableClients = [];
+  String? _selectedClientId;
   bool _isLoading = false;
   DateTime? _selectedDate;
 
   @override
   void initState() {
     super.initState();
-    _phoneController = PhoneController(
-      initialValue: const PhoneNumber(isoCode: IsoCode.ID, nsn: ''),
-    );
+    _phoneController = PhoneController(initialValue: const PhoneNumber(isoCode: IsoCode.ID, nsn: ''));
+    _fetchAvailableClients();
   }
 
-  //cek apakah semua field terisi
+  Future<void> _fetchAvailableClients() async {
+    try {
+      final managerId = await getActiveManagerId();
+      final clients = await Supabase.instance.client
+          .from('profiles')
+          .select('id, full_name')
+          .eq('role', 'CLIENT')
+          .eq('manager_id', managerId);
+
+      final projects = await Supabase.instance.client
+          .from('projects')
+          .select('linked_client_id')
+          .eq('owner_id', managerId);
+      
+      final linkedIds = projects.map((p) => p['linked_client_id']).toList();
+
+      setState(() {
+        _availableClients = (clients as List)
+            .where((c) => !linkedIds.contains(c['id']))
+            .toList()
+            .cast<Map<String, dynamic>>();
+      });
+    } catch (e) {
+      debugPrint("Error fetching clients: $e");
+    }
+  }
+
   bool get _isFormValid =>
       _projectNameController.text.isNotEmpty &&
       _venueController.text.isNotEmpty &&
       _selectedDate != null && 
-      _clientNameController.text.isNotEmpty &&
-      _clientEmailController.text.isNotEmpty &&
-      _clientPasswordController.text.isNotEmpty &&
+      _selectedClientId != null &&
       _phoneController.value.nsn.isNotEmpty;
 
-  @override
-  void dispose() {
-    _projectNameController.dispose();
-    _venueController.dispose();
-    _dateController.dispose();
-    _clientNameController.dispose();
-    _clientEmailController.dispose();
-    _phoneController.dispose();
-    _clientPasswordController.dispose();
-    super.dispose();
-  }
-
-// function utk save project dan client acc 
   Future<void> _saveProjectAndClient() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate() || _selectedClientId == null) return;
     setState(() => _isLoading = true);
 
-//cek manager id ada atau tidak. 
-    String managerId = "";
     try {
-      managerId = await getActiveManagerId();
-      if (managerId.isEmpty) throw "Manager ID not found. Please re-login.";
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Error fetching manager ID: $e"),
-            backgroundColor: Colors.red,
-          ),
-        );
-        setState(() => _isLoading = false);
-      }
-      return;
-    }
+      final managerId = await getActiveManagerId();
+      final client = _availableClients.firstWhere((c) => c['id'] == _selectedClientId);
 
-    const String mySupabaseUrl = 'https://hpzufhjbywxnkzcgjpsr.supabase.co';
-    const String mySupabaseKey =
-        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhwenVmaGpieXd4bmt6Y2dqcHNyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjMzMDQxOTcsImV4cCI6MjA3ODg4MDE5N30.NmzK3ve9vdYIF8cg9uIXkGKioHUi4rovOnkOJpuNogU';
-
-    //post / kirim req ke supabase auth utk membuat user baru dgn email dan pass. 
-    try {
-      final url = Uri.parse('$mySupabaseUrl/auth/v1/signup');
-      final response = await http.post(
-        url,
-        headers: {'apikey': mySupabaseKey, 'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'email': _clientEmailController.text.trim(),
-          'password': _clientPasswordController.text.trim(),
-        }),
-      );
-      //kalo error tampilkan message
-      if (response.statusCode != 200) {
-        final errorData = jsonDecode(response.body);
-        throw errorData['msg'] ??
-            errorData['error_description'] ??
-            "Failed to create account";
-      }
-
-      final responseData = jsonDecode(response.body);
-      //hasilnya userId baru dan token
-      final newUserId = responseData['id'] ?? responseData['user']?['id'];
-      final newUserToken = responseData['access_token'];
-
-      if (newUserId == null) throw "Failed to retrieve User ID.";
-      if (newUserToken == null) {
-        throw "Account created but verify email is required. Please disable 'Confirm Email' in Supabase Auth settings.";
-      }
-//buat koneksi database sebagai user yg baru dibuat 
-      final tempRestClient = PostgrestClient(
-        '$mySupabaseUrl/rest/v1',
-        headers: {
-          'apikey': mySupabaseKey,
-          'Authorization': 'Bearer $newUserToken',
-        },
-      );
-//insert data client ke table profile
-      await tempRestClient.from('profiles').upsert({
-        'id': newUserId,
-        'full_name': _clientNameController.text.trim(),
-        'role': 'CLIENT',
-        'is_active': true,
-        'manager_id': managerId,
-      });
-//insert data project baru
-      final mainClient = Supabase.instance.client;
-      await mainClient.from('projects').insert({
+      await Supabase.instance.client.from('projects').insert({
         'project_name': _projectNameController.text.trim(),
         'venue_location': _venueController.text.trim(),
-        'event_date':
-            _dateController.text.trim().isNotEmpty
-                ? _dateController.text.trim()
-                : null,
-        'client_name': _clientNameController.text.trim(),
-        'client_email': _clientEmailController.text.trim(),
+        'event_date': _dateController.text.trim(),
+        'client_name': client['full_name'],
         'client_phone': _phoneController.value.international,
-        'linked_client_id': newUserId,
+        'linked_client_id': _selectedClientId,
         'owner_id': managerId,
-        'created_by': mainClient.auth.currentUser?.id,
+        'created_by': Supabase.instance.client.auth.currentUser?.id,
         'status': 'on_going',
+        'client_email' : client['email'] ?? '',
       });
 
-      if (mounted) {
-        // return true agar halaman dpn tau hrs refresh 
-        Navigator.pop(context, true);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Success! Project created for ${_clientEmailController.text}',
-            ),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
+      if (mounted) Navigator.pop(context, true);
     } catch (e) {
-      debugPrint("Error: $e");
-      if (mounted) {
-        String message = e.toString();
-        if (message.contains("429")) {
-          message = "Too many attempts! Please wait 30 seconds.";
-        } else if (message.contains("User already registered")) {
-          message = "Email is already registered!";
-        }
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message), backgroundColor: Colors.red),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: Colors.red));
     } finally {
-      if (mounted) setState(() => _isLoading = false); //loading sls
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
-//ui dialog create project
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isMobile = ResponsiveBreakpoints.of(context).isMobile;
-        final availableWidth = constraints.maxWidth;
-        final scaleFactor = (availableWidth / 1200).clamp(0.7, 1.0);
-
+        final scaleFactor = (constraints.maxWidth / 1200).clamp(0.7, 1.0);
         return Dialog(
-          insetPadding:
-              isMobile
-                  ? EdgeInsets.zero
-                  : const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+          insetPadding: isMobile ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
           backgroundColor: Colors.transparent,
           child: Container(
             width: isMobile ? double.infinity : 600 * scaleFactor,
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * 0.9,
-            ),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius:
-                  isMobile ? BorderRadius.zero : BorderRadius.circular(20),
-            ),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: isMobile ? BorderRadius.zero : BorderRadius.circular(20)),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Text(
-                    'Create New Project',
-                    style: TextStyle(
-                      fontSize: 20 * scaleFactor,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    ),
-                  ),
-                ),
-
+                Padding(padding: const EdgeInsets.all(20), child: Text('Create New Project', style: TextStyle(fontSize: 20 * scaleFactor, fontWeight: FontWeight.bold))),
                 Flexible(
                   child: SingleChildScrollView(
                     padding: EdgeInsets.symmetric(horizontal: 20 * scaleFactor),
@@ -716,166 +535,48 @@ class _CreateProjectModalState extends State<CreateProjectModal> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            "PROJECT DETAILS",
-                            style: TextStyle(
-                              color: Colors.grey[700],
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14 * scaleFactor,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
                           _buildLabel("PROJECT NAME", scaleFactor, isMobile),
-                          _buildTextField(
-                            _projectNameController,
-                            "Wedding - Adam & Eve",
-                            scaleFactor,
-                            isMobile,
-                          ),
-
+                          _buildTextField(_projectNameController, "Wedding - Adam & Eve", scaleFactor, isMobile),
                           _buildLabel("EVENT DATE", scaleFactor, isMobile),
-
-                          Theme(
-                            data: Theme.of(context).copyWith(
-                              colorScheme: const ColorScheme.light(
-                                primary: Color(0xffE673B2),
-                                onPrimary: Colors.white,
-                                onSurface: Colors.black,
-                                surface: Colors.white,
-                              ),
-                              textButtonTheme: TextButtonThemeData(
-                                style: TextButton.styleFrom(
-                                  foregroundColor: const Color(0xffE673B2),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(5),
-                                  ),
-                                ),
-                              ),
-                              dialogTheme: DialogTheme(
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ),
-                            ),
-                            child: DateTimeFormField(
-                              decoration: _inputDecoration(
-                                scaleFactor,
-                                isMobile,
-                                icon: Icons.calendar_month_rounded,
-                              ),
-                              mode: DateTimeFieldPickerMode.date,
-                              initialPickerDateTime: DateTime.now().add(
-                                const Duration(days: 30),
-                              ),
-                              firstDate: DateTime.now(),
-                              lastDate: DateTime(2100),
-                              dateFormat: DateFormat('dd MMMM yyyy'),
-                              onChanged: (DateTime? date) {
-                                if (date != null) {
-                                  setState(() {
-                                    _selectedDate = date;
-                                    _dateController.text = DateFormat(
-                                      'yyyy-MM-dd',
-                                    ).format(date);
-                                  });
-                                }
-                              },
-                            ),
+                          DateTimeFormField(
+                            decoration: _inputDecoration(scaleFactor, isMobile, icon: Icons.calendar_month_rounded),
+                            mode: DateTimeFieldPickerMode.date,
+                            dateFormat: DateFormat('dd MMMM yyyy'),
+                            onChanged: (DateTime? date) {
+                              if (date != null) {
+                                setState(() {
+                                  _selectedDate = date;
+                                  _dateController.text = DateFormat('yyyy-MM-dd').format(date);
+                                });
+                              }
+                            },
                           ),
-
                           _buildLabel("VENUE LOCATION", scaleFactor, isMobile),
-                          _buildTextField(
-                            _venueController,
-                            "e.g.: Gedung Serbaguna...",
-                            scaleFactor,
-                            isMobile,
-                          ),
-
+                          _buildTextField(_venueController, "e.g.: Gedung Serbaguna...", scaleFactor, isMobile),
                           const SizedBox(height: 30),
                           const Divider(),
                           const SizedBox(height: 10),
-
-                          Text(
-                            "CLIENT ACCOUNT & CONTACT",
-                            style: TextStyle(
-                              color: Colors.grey[700],
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14 * scaleFactor,
+                          _buildLabel("SELECT CLIENT ACCOUNT", scaleFactor, isMobile),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            decoration: BoxDecoration(color: const Color(0xffEFE8F3), borderRadius: BorderRadius.circular(8)),
+                            child: DropdownButtonHideUnderline(
+                              child: DropdownButton<String>(
+                                value: _selectedClientId,
+                                isExpanded: true,
+                                hint: const Text("Select Client"),
+                                items: _availableClients.map((c) => DropdownMenuItem(value: c['id'].toString(), child: Text(c['full_name']))).toList(),
+                                onChanged: (v) => setState(() => _selectedClientId = v),
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 10),
-
-                          _buildLabel("CLIENT NAME", scaleFactor, isMobile),
-                          _buildTextField(
-                            _clientNameController,
-                            "Full Name",
-                            scaleFactor,
-                            isMobile,
-                          ),
-
-                          _buildLabel(
-                            "CLIENT EMAIL (For Login)",
-                            scaleFactor,
-                            isMobile,
-                          ),
-                          _buildTextField(
-                            _clientEmailController,
-                            "email@example.com",
-                            scaleFactor,
-                            isMobile,
-                          ),
-
-                          _buildLabel("PASSWORD", scaleFactor, isMobile),
-                          _buildTextField(
-                            _clientPasswordController,
-                            "******",
-                            scaleFactor,
-                            isMobile,
-                            isObscure: false,
-                          ),
-
                           _buildLabel("PHONE NUMBER", scaleFactor, isMobile),
-                          Theme(
-                            data: Theme.of(context).copyWith(
-                              dialogTheme: const DialogTheme(
-                                backgroundColor: Colors.white,
-                                surfaceTintColor: Colors.transparent,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.all(
-                                    Radius.circular(10),
-                                  ),
-                                ),
-                              ),
-                              inputDecorationTheme: const InputDecorationTheme(
-                                fillColor: Color(0xffEFE8F3),
-                                filled: true,
-                              ),
-                            ),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: const Color(0xffEFE8F3),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: PhoneFormField(
-                                controller: _phoneController,
-                                onChanged: (_) => setState(() {}),
-                                countrySelectorNavigator:
-                                    const CountrySelectorNavigator.dialog(),
-                                isCountryButtonPersistent: true,
-                                decoration: InputDecoration(
-                                  hintText: "81234567890",
-                                  hintStyle: TextStyle(
-                                    fontSize:
-                                        14 * (isMobile ? 1.0 : scaleFactor),
-                                    color: const Color(0xffCBC5CF),
-                                  ),
-                                  border: InputBorder.none,
-                                  contentPadding: EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 14,
-                                  ),
-                                ),
-                              ),
+                          Container(
+                            decoration: BoxDecoration(color: const Color(0xffEFE8F3), borderRadius: BorderRadius.circular(8)),
+                            child: PhoneFormField(
+                              controller: _phoneController,
+                              onChanged: (_) => setState(() {}),
+                              decoration: _inputDecoration(scaleFactor, isMobile, hint: "81234567890"),
                             ),
                           ),
                           const SizedBox(height: 20),
@@ -884,71 +585,14 @@ class _CreateProjectModalState extends State<CreateProjectModal> {
                     ),
                   ),
                 ),
-
                 Padding(
                   padding: const EdgeInsets.all(20),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      ElevatedButton(
-                        onPressed: () => Navigator.pop(context),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xffD5D4DF),
-                          foregroundColor: const Color(0xff5E5757),
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 24,
-                            vertical: 20,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                        ),
-                        child: const Text(
-                          "CANCEL",
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ),
+                      ElevatedButton(onPressed: () => Navigator.pop(context), style: ElevatedButton.styleFrom(backgroundColor: const Color(0xffD5D4DF), foregroundColor: const Color(0xff5E5757), padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5))), child: const Text("CANCEL", style: TextStyle(fontWeight: FontWeight.bold))),
                       const SizedBox(width: 10),
-                      ElevatedButton(
-                        
-                        onPressed:
-                            (_isLoading || !_isFormValid)
-                                ? null
-                                : _saveProjectAndClient,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xffE673B2),
-                          foregroundColor: Colors.white,
-                          disabledBackgroundColor: const Color(
-                            0xffE673B2,
-                          ).withValues(alpha: 0.5),
-                          disabledForegroundColor: Colors.white.withValues(
-                            alpha: 0.7,
-                          ),
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 24,
-                            vertical: 20,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                        ),
-                        child:
-                            _isLoading
-                                ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    color: Colors.white,
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                                : const Text(
-                                  "CREATE PROJECT",
-                                  style: TextStyle(fontWeight: FontWeight.bold),
-                                ),
-                      ),
+                      ElevatedButton(onPressed: (_isLoading || !_isFormValid) ? null : _saveProjectAndClient, style: ElevatedButton.styleFrom(backgroundColor: const Color(0xffE673B2), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5))), child: _isLoading ? const CircularProgressIndicator(color: Colors.white) : const Text("CREATE PROJECT", style: TextStyle(fontWeight: FontWeight.bold))),
                     ],
                   ),
                 ),
@@ -960,79 +604,15 @@ class _CreateProjectModalState extends State<CreateProjectModal> {
     );
   }
 
-//template widget label
   Widget _buildLabel(String text, double scaleFactor, bool isMobile) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 5, top: 10),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: Colors.black,
-          fontSize: 12 * (isMobile ? 1.0 : scaleFactor),
-        ),
-      ),
-    );
+    return Padding(padding: const EdgeInsets.only(bottom: 5, top: 10), child: Text(text, style: TextStyle(color: Colors.black, fontSize: 12 * (isMobile ? 1.0 : scaleFactor))));
   }
-//template widget textfield
-  Widget _buildTextField(
-    TextEditingController controller,
-    String hint,
-    double scaleFactor,
-    bool isMobile, {
-    bool isObscure = false,
-    }) {
-      return Container(
-        decoration: BoxDecoration(
-          color: const Color(0xffEFE8F3),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: TextFormField(
-          controller: controller,
-          obscureText: isObscure,
-          
-          onChanged: (_) => setState(() {}),
-          validator: (val) => val == null || val.isEmpty ? 'Required' : null,
-          decoration: _inputDecoration(scaleFactor, isMobile, hint: hint),
-        ),
-      );
-    }
 
-    InputDecoration _inputDecoration(
-      double scaleFactor,
-      bool isMobile, {
-      String? hint,
-      IconData? icon,
-    }) {
-      final effectiveScale = isMobile ? 1.0 : scaleFactor;
-      return InputDecoration(
-        hintText: hint,
-        hintStyle: TextStyle(
-          fontSize: 14 * effectiveScale,
-          color: const Color(0xffCBC5CF),
-        ),
-        suffixIcon:
-            icon != null
-                ? Icon(
-                  icon,
-                  size: 20 * effectiveScale,
-                  color: const Color(0xffE673B2),
-                )
-                : null,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide.none,
-        ),
-        filled: true,
-        fillColor: const Color(0xffEFE8F3),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      );
-    }
+  Widget _buildTextField(TextEditingController controller, String hint, double scaleFactor, bool isMobile) {
+    return Container(decoration: BoxDecoration(color: const Color(0xffEFE8F3), borderRadius: BorderRadius.circular(8)), child: TextFormField(controller: controller, onChanged: (_) => setState(() {}), decoration: _inputDecoration(scaleFactor, isMobile, hint: hint)));
+  }
+
+  InputDecoration _inputDecoration(double scaleFactor, bool isMobile, {String? hint, IconData? icon}) {
+    return InputDecoration(hintText: hint, suffixIcon: icon != null ? Icon(icon, color: const Color(0xffE673B2)) : null, border: InputBorder.none, filled: true, fillColor: const Color(0xffEFE8F3), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14));
+  }
 }

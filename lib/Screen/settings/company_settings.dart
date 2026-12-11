@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:responsive_framework/responsive_framework.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:image_picker/image_picker.dart'; // Wajib ada
+import 'package:image_picker/image_picker.dart'; 
 
 class CompanySettings extends StatefulWidget {
   const CompanySettings({super.key});
@@ -14,15 +14,14 @@ class CompanySettings extends StatefulWidget {
 class _CompanySettingsState extends State<CompanySettings> {
   final supabase = Supabase.instance.client;
 
-  // Controllers
   final _nameController = TextEditingController();
   final _bankController = TextEditingController();
   final _notesController = TextEditingController();
 
-  String? _logoUrl; // URL Logo saat ini
+  String? _logoUrl; 
   bool _isLoading = true;
   bool _isSaving = false;
-  XFile? _pickedImage; // File gambar yang baru dipilih
+  XFile? _pickedImage; 
 
   @override
   void initState() {
@@ -35,7 +34,7 @@ class _CompanySettingsState extends State<CompanySettings> {
       final user = supabase.auth.currentUser;
       if (user == null) return;
 
-      // Ambil data settings milik Manager ini
+     
       final data =
           await supabase
               .from('company_settings')
@@ -60,7 +59,7 @@ class _CompanySettingsState extends State<CompanySettings> {
     }
   }
 
-  // --- FUNGSI PICK IMAGE ---
+ 
   Future<void> _pickImage() async {
     final ImagePicker picker = ImagePicker();
     final XFile? image = await picker.pickImage(source: ImageSource.gallery);
@@ -71,7 +70,7 @@ class _CompanySettingsState extends State<CompanySettings> {
     }
   }
 
-  // --- FUNGSI SAVE & SYNC ---
+
   Future<void> _saveSettings() async {
     setState(() => _isSaving = true);
     final user = supabase.auth.currentUser;
@@ -80,16 +79,13 @@ class _CompanySettingsState extends State<CompanySettings> {
     try {
       String finalLogoUrl = _logoUrl ?? '';
 
-      // 1. Jika ada gambar baru, Upload ke Storage
+    
       if (_pickedImage != null) {
         final bytes = await _pickedImage!.readAsBytes();
 
-        // PERBAIKAN 1: Gunakan .name untuk ambil ekstensi, atau hardcode 'jpg'
-        // Cara A (Ambil dari nama file asli):
+      
         final fileExt = _pickedImage!.name.split('.').last;
 
-        // Cara B (Lebih aman jika Anda memaksa convert ke jpeg):
-        // final fileExt = 'jpg';
 
         final fileName =
             '${user.id}/logo_${DateTime.now().millisecondsSinceEpoch}.$fileExt';
@@ -101,7 +97,7 @@ class _CompanySettingsState extends State<CompanySettings> {
               bytes,
               fileOptions: const FileOptions(
                 contentType:
-                    'image/jpeg', // Pastikan ini sesuai dengan file aslinya
+                    'image/jpeg', 
                 upsert: true,
               ),
             );
@@ -109,7 +105,6 @@ class _CompanySettingsState extends State<CompanySettings> {
         finalLogoUrl = supabase.storage.from('avatars').getPublicUrl(fileName);
       }
 
-      // 2. Simpan Data Perusahaan
       final updateData = {
         'owner_id': user.id,
         'company_name': _nameController.text,
@@ -118,7 +113,7 @@ class _CompanySettingsState extends State<CompanySettings> {
         'logo_url': finalLogoUrl,
       };
 
-      // Cek apakah data sudah ada atau perlu insert
+  
       final check =
           await supabase
               .from('company_settings')
@@ -135,15 +130,12 @@ class _CompanySettingsState extends State<CompanySettings> {
         await supabase.from('company_settings').insert(updateData);
       }
 
-      // 3. LOGIKA SYNC: Update Avatar User (Manager & Tim Internal)
       if (finalLogoUrl.isNotEmpty) {
-        // A. Update Manager (Diri Sendiri)
         await supabase
             .from('profiles')
             .update({'avatar_url': finalLogoUrl})
             .eq('id', user.id);
 
-        // B. Update Semua Tim Internal milik Manager ini
         await supabase
             .from('profiles')
             .update({'avatar_url': finalLogoUrl})
@@ -156,7 +148,7 @@ class _CompanySettingsState extends State<CompanySettings> {
         );
         setState(() {
           _logoUrl = finalLogoUrl;
-          _pickedImage = null; // Reset picker
+          _pickedImage = null;
         });
       }
     } catch (e) {
@@ -198,7 +190,6 @@ class _CompanySettingsState extends State<CompanySettings> {
                       const SizedBox(height: 30),
                     ],
 
-                    // --- UPLOAD LOGO SECTION ---
                     Center(
                       child: Column(
                         children: [
@@ -271,7 +262,6 @@ class _CompanySettingsState extends State<CompanySettings> {
                     ),
                     const SizedBox(height: 40),
 
-                    // --- FORM FIELDS ---
                     _buildLabel("COMPANY NAME"),
                     TextFormField(
                       controller: _nameController,
@@ -299,7 +289,6 @@ class _CompanySettingsState extends State<CompanySettings> {
                     ),
                     const SizedBox(height: 40),
 
-                    // --- SAVE BUTTON ---
                     SizedBox(
                       width: double.infinity,
                       height: 50,
@@ -335,15 +324,13 @@ class _CompanySettingsState extends State<CompanySettings> {
 
   ImageProvider _getImageProvider() {
     if (_pickedImage != null) {
-      // Untuk Web, pickedImage path adalah blob url atau kita perlu baca bytes
-      // NetworkImage biasanya bisa baca blob url di web
       return NetworkImage(_pickedImage!.path);
     } else if (_logoUrl != null && _logoUrl!.isNotEmpty) {
       return NetworkImage(_logoUrl!);
     }
     return const AssetImage(
       'assets/placeholder.png',
-    ); // Placeholder dummy jika perlu
+    ); 
   }
 
   Widget _buildLabel(String label) => Padding(

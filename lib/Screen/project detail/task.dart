@@ -105,8 +105,6 @@ class _TaskTabState extends State<TaskTab> {
           ).showSnackBar(const SnackBar(content: Text("Task updated!")));
         }
       }
-      // refresh setelah save
-      _initStream();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(

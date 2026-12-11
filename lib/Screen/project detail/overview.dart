@@ -6,8 +6,6 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/services.dart';
-
-// Import Widget Eksternal
 import 'package:vow_web/widgets/add_team_to_project_dialog.dart';
 
 class Overview extends StatefulWidget {
@@ -65,8 +63,6 @@ class _OverviewState extends State<Overview> {
     }
   }
 
-  // --- HELPER: Fetch Team Details ---
-  // Fungsi ini tetap Future karena melakukan JOIN yang kompleks
   Future<List<Map<String, dynamic>>> _fetchActiveTeam(String projectId) async {
     try {
       final response = await supabase
@@ -138,9 +134,6 @@ class _OverviewState extends State<Overview> {
       return const Center(child: Text("No project selected"));
     }
 
-    // --- STREAM UTAMA: PROJECT DATA (Event, Client, Payment) ---
-    // Menggunakan _projectStream yang dapat di-refresh manual setelah update
-    // Menggunakan _projectStream yang dapat di-refresh manual setelah update
     return StreamBuilder(
       stream: _projectStream,
       builder: (context, snapshot) {
@@ -161,7 +154,6 @@ class _OverviewState extends State<Overview> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // --- BARIS 1: EVENT DETAILS & CLIENT INFO ---
                   IntrinsicHeight(
                     child: ResponsiveRowColumn(
                       layout:
@@ -172,7 +164,6 @@ class _OverviewState extends State<Overview> {
                       columnSpacing: 10,
                       rowSpacing: 20,
                       children: [
-                        // EVENT DETAILS
                         ResponsiveRowColumnItem(
                           rowFlex: 1,
                           child: _buildCard(
@@ -210,7 +201,6 @@ class _OverviewState extends State<Overview> {
                             ),
                           ),
                         ),
-                        // CLIENT INFORMATION
                         ResponsiveRowColumnItem(
                           rowFlex: 1,
                           child: _buildCard(
@@ -254,7 +244,6 @@ class _OverviewState extends State<Overview> {
 
                   const SizedBox(height: 20),
 
-                  // --- BARIS 2: PROGRESS & PAYMENT STATUS ---
                   IntrinsicHeight(
                     child: ResponsiveRowColumn(
                       layout:
@@ -426,7 +415,6 @@ class _OverviewState extends State<Overview> {
                           ),
                         ),
 
-                        // PAYMENT STATUS
                         ResponsiveRowColumnItem(
                           rowFlex: 1,
                           child: _buildCard(
@@ -448,8 +436,6 @@ class _OverviewState extends State<Overview> {
                                     : null,
                             content: Builder(
                               builder: (context) {
-                                // Data diambil langsung dari 'project' snapshot,
-                                // jadi otomatis update jika Stream utama update.
                                 double totalPayment =
                                     (project['total_payment'] ?? 0).toDouble();
                                 double paidAmount =
@@ -557,7 +543,6 @@ class _OverviewState extends State<Overview> {
 
                   const SizedBox(height: 20),
 
-                  // --- BARIS 3: LATEST ACTIVITY ---
                   _buildLatestActivitySection(
                     widget.projectId!,
                     isMobile,
@@ -566,7 +551,6 @@ class _OverviewState extends State<Overview> {
 
                   const SizedBox(height: 20),
 
-                  // --- BARIS 4: ACTIVE TEAM (AUTO UPDATE) ---
                   _buildActiveTeamSection(
                     widget.projectId!,
                     isMobile,
@@ -584,7 +568,6 @@ class _OverviewState extends State<Overview> {
     );
   }
 
-  // --- WIDGET SECTIONS ---
 
   Widget _buildLatestActivitySection(
     String projectId,
@@ -653,23 +636,18 @@ class _OverviewState extends State<Overview> {
     );
   }
 
-  // REVISI: Menggunakan Stream pada project_members agar auto update
   Widget _buildActiveTeamSection(
     String projectId,
     bool isMobile,
     double scale,
     bool canEdit,
   ) {
-    // 1. Dengarkan perubahan di tabel project_members (Add/Delete/Update)
     return StreamBuilder(
       stream: supabase
           .from('project_members')
           .stream(primaryKey: ['id'])
           .eq('project_id', projectId),
       builder: (context, snapshot) {
-        // 2. Setiap kali ada perubahan di stream (atau load awal),
-        // panggil _fetchActiveTeam untuk mengambil data detail (JOIN).
-        // Ini memastikan UI selalu sync dengan member terbaru.
         return FutureBuilder<List<Map<String, dynamic>>>(
           future: _fetchActiveTeam(projectId),
           builder: (context, teamSnapshot) {
@@ -692,14 +670,11 @@ class _OverviewState extends State<Overview> {
                                   projectId: projectId,
                                 ),
                           );
-                          // Stream akan menghandle refresh, tapi setState kosong
-                          // tetap baik untuk trigger UI lokal jika stream delay.
                           setState(() {});
                         },
                       )
                       : null,
               content:
-                  // Tampilkan loading jika sedang fetch ulang data join
                   (teamSnapshot.connectionState == ConnectionState.waiting &&
                           !teamSnapshot.hasData)
                       ? const Center(
@@ -857,7 +832,6 @@ class _OverviewState extends State<Overview> {
   }
 }
 
-// --- EDIT PAYMENT DIALOG ---
 class EditPaymentDialog extends StatefulWidget {
   final Map<String, dynamic> projectData;
   final double scale;
@@ -923,11 +897,9 @@ class _EditPaymentDialogState extends State<EditPaymentDialog> {
           })
           .eq('id', widget.projectData['id']);
 
-      // Small delay to ensure database write completes
       await Future.delayed(const Duration(milliseconds: 300));
 
       if (mounted) {
-        // Call parent refresh callback
         widget.onSaveSuccess?.call();
         
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1100,7 +1072,6 @@ class _EditPaymentDialogState extends State<EditPaymentDialog> {
   }
 }
 
-// --- EXISTING CLASSES (Edit Event & Client Info) ---
 class editEvent extends StatefulWidget {
   final Map<String, dynamic> projectData;
   final double scale;
@@ -1151,14 +1122,12 @@ class _editEventState extends State<editEvent> {
           })
           .eq('id', widget.projectData['id']);
 
-      // Small delay to ensure database write completes
       await Future.delayed(const Duration(milliseconds: 300));
 
       if (mounted) {
         widget.onSaveSuccess?.call();
         Navigator.pop(context, true);
       }
-      // Small delay to ensure database write completes
       await Future.delayed(const Duration(milliseconds: 300));
 
       if (mounted) {
@@ -1349,7 +1318,6 @@ class _clientInfoState extends State<clientInfo> {
           })
           .eq('id', widget.projectData['id']);
       
-      // Small delay to ensure database write completes
       await Future.delayed(const Duration(milliseconds: 300));
       
       if (mounted) {

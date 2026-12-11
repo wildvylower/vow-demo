@@ -35,6 +35,14 @@ class LoginState extends State<Login> {
     super.dispose();
   }
 
+  // 1-Click Demo Login
+  Future<void> _quickLogin(String email, String password) async {
+    if (_isLoading) return;
+    emailController.text = email;
+    passwordController.text = password;
+    await _signIn();
+  }
+
   // Untuk login
   Future<void> _signIn() async {
     // valisdasi input kosong
@@ -109,12 +117,13 @@ class LoginState extends State<Login> {
 
   // fungsi utk buka whatsapp
   Future<void> _launchWhatsApp() async {
-    const String phoneNumber = '6281227670029';
+    const String phoneNumber = '6283838803083';
     const String message =
         'Hello! I would like to request an account for the VOW system. \n Email: \n Name: \n Company:';
     final Uri url = Uri.parse(
       'https://wa.me/$phoneNumber?text=${Uri.encodeComponent(message)}', //url utk langsung ke nomor dan isi pesan
     );
+    
 
     if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
       throw Exception('Could not launch $url'); //kalo gagal buka whatsapp
@@ -343,46 +352,134 @@ class LoginState extends State<Login> {
                             child: Divider(color: Colors.grey, thickness: 1),
                           ),
 
-                          const SizedBox(height: 20),
-                          Text(
-                            'Are you a Wedding Organizer Manager?',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: isMobile ? 14 : 14 * scaleFactor,
-                              color: Colors.black,
-                              fontWeight: FontWeight.w500,
+                          const SizedBox(height: 15),
+
+                          // Demo Portfolio Section
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xffFFF2F7),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: const Color(0xffF799BB).withOpacity(0.6),
+                              ),
+                            ),
+                            child: Column(
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.stars_rounded,
+                                      color: Color(0xffE673B2),
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Access Portfolio Demo',
+                                      style: TextStyle(
+                                        fontSize:
+                                            isMobile ? 13 : 13 * scaleFactor,
+                                        fontWeight: FontWeight.bold,
+                                        color: const Color(0xffA84C82),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: ElevatedButton.icon(
+                                    onPressed:
+                                        _isLoading
+                                            ? null
+                                            : () => _quickLogin(
+                                              'demo.wo@vow.com',
+                                              'Demo12345!',
+                                            ),
+                                    icon: const Icon(
+                                      Icons.business_center_rounded,
+                                      size: 16,
+                                    ),
+                                    label: Text(
+                                      'Demo as WO Manager',
+                                      style: TextStyle(
+                                        fontSize:
+                                            isMobile ? 13 : 13 * scaleFactor,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xffE673B2),
+                                      foregroundColor: Colors.white,
+                                      padding: EdgeInsets.symmetric(
+                                        vertical: 12 * scaleFactor,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: OutlinedButton.icon(
+                                    onPressed:
+                                        _isLoading
+                                            ? null
+                                            : () => _quickLogin(
+                                              'admin@vow.com',
+                                              'Admin12345!',
+                                            ),
+                                    icon: const Icon(
+                                      Icons.admin_panel_settings_rounded,
+                                      size: 16,
+                                    ),
+                                    label: Text(
+                                      'Demo as Super Admin',
+                                      style: TextStyle(
+                                        fontSize:
+                                            isMobile ? 13 : 13 * scaleFactor,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: const Color(0xffA84C82),
+                                      side: const BorderSide(
+                                        color: Color(0xffE673B2),
+                                      ),
+                                      padding: EdgeInsets.symmetric(
+                                        vertical: 12 * scaleFactor,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
 
-                          const SizedBox(height: 10),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: () {
-                                _launchWhatsApp();
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xffF799BB),
-                                padding: EdgeInsets.symmetric(
-                                  vertical: 15 * scaleFactor,
-                                  horizontal: 50 * scaleFactor,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    20 * scaleFactor,
-                                  ),
-                                ),
-                              ),
-                              child: Text(
-                                'Try Vow on your Business!',
-                                style: TextStyle(
-                                  fontSize: isMobile ? 16 : 16 * scaleFactor,
-                                  color: Colors.white,
-                                ),
+                          const SizedBox(height: 12),
+                          TextButton.icon(
+                            onPressed: _launchWhatsApp,
+                            icon: const FaIcon(
+                              FontAwesomeIcons.whatsapp,
+                              size: 14,
+                              color: Colors.green,
+                            ),
+                            label: Text(
+                              'Request custom business account via WhatsApp',
+                              style: TextStyle(
+                                fontSize: isMobile ? 11 : 11 * scaleFactor,
+                                color: Colors.grey.shade700,
+                                decoration: TextDecoration.underline,
                               ),
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 4),
                           Text(
                             '(Staff & Clients: Contact your Manager for access)',
                             textAlign: TextAlign.center,

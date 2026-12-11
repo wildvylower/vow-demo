@@ -28,7 +28,6 @@ class VendorDetailPopup extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // HEADER: Image & Name
               Center(
                 child: Column(
                   children: [
@@ -80,7 +79,6 @@ class VendorDetailPopup extends StatelessWidget {
               ),
               SizedBox(height: 30 * scale),
 
-              // DETAILS LIST
               _buildDetailRow(
                 FontAwesomeIcons.user,
                 "Contact Person",
@@ -118,7 +116,6 @@ class VendorDetailPopup extends StatelessWidget {
 
               SizedBox(height: 30 * scale),
 
-              // CLOSE BUTTON
               Center(
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(context),

@@ -3,10 +3,10 @@ import 'package:responsive_framework/responsive_framework.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:vow_web/Screen/login.dart';
+import 'package:vow_web/Screen/super_admin/woDetails.dart';
 
 class SuperAdminDashboard extends StatefulWidget {
   const SuperAdminDashboard({super.key});
@@ -16,10 +16,9 @@ class SuperAdminDashboard extends StatefulWidget {
 }
 
 class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
-  final _supabase = Supabase.instance.client;
+  static const Color _primaryPink = Color(0xffE673B2);
 
-  // Stream ke tabel profiles.
-  // PENTING: Pastikan 'Replication' (Realtime) aktif untuk tabel 'profiles' di Supabase Dashboard
+  final _supabase = Supabase.instance.client;
   late final Stream<List<Map<String, dynamic>>> _profilesStream;
 
   @override
@@ -45,24 +44,26 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
   @override
   Widget build(BuildContext context) {
     final isMobile = ResponsiveBreakpoints.of(context).isMobile;
+    final horizontalPadding = isMobile ? 20.0 : 40.0;
     final scaleFactor = isMobile ? 1.0 : 0.9;
 
     return Scaffold(
-      backgroundColor: const Color(0xffF9F9F9),
+      backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
-        elevation: 1,
-        title: Row(
-          children: [
-            Text(
-              "SUPER ADMIN PANEL",
-              style: GoogleFonts.montserrat(
-                fontWeight: FontWeight.bold,
-                color: const Color(0xffE673B2),
-                fontSize: 18,
-              ),
-            ),
-          ],
+        elevation: 0,
+        surfaceTintColor: Colors.white,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: Colors.grey.shade200, height: 1),
+        ),
+        title: Text(
+          "SUPER ADMIN PANEL",
+          style: GoogleFonts.montserrat(
+            fontWeight: FontWeight.bold,
+            color: _primaryPink,
+            fontSize: 18,
+          ),
         ),
         actions: [
           IconButton(
@@ -78,61 +79,78 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header Section
             Padding(
               padding: EdgeInsets.symmetric(
-                horizontal: isMobile ? 20 : 50,
-                vertical: 30,
+                horizontal: horizontalPadding,
+                vertical: 28,
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: ResponsiveRowColumn(
+                layout: isMobile
+                    ? ResponsiveRowColumnType.COLUMN
+                    : ResponsiveRowColumnType.ROW,
+                rowMainAxisAlignment: MainAxisAlignment.spaceBetween,
+                rowCrossAxisAlignment: CrossAxisAlignment.center,
+                columnCrossAxisAlignment: CrossAxisAlignment.start,
+                columnSpacing: 16,
+                rowSpacing: 16,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'WO Management',
-                        style: GoogleFonts.montserrat(
-                          fontSize: 28 * scaleFactor,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
+                  ResponsiveRowColumnItem(
+                    rowFlex: 1,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'WO Management',
+                          style: GoogleFonts.montserrat(
+                            fontSize: 28 * scaleFactor,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
                         ),
-                      ),
-                      Text(
-                        'Manage all registered Wedding Organizers',
-                        style: GoogleFonts.montserrat(
-                          fontSize: 14 * scaleFactor,
-                          color: Colors.grey,
+                        const SizedBox(height: 4),
+                        Text(
+                          'Manage all registered Wedding Organizers',
+                          style: GoogleFonts.montserrat(
+                            fontSize: 14 * scaleFactor,
+                            color: Colors.grey.shade600,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: (context) => const AddWOModal(),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xffE673B2),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 15,
+                  ResponsiveRowColumnItem(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        showDialog(
+                          context: context,
+                          builder: (context) => const AddWOModal(),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _primaryPink,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 14,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                      icon: const Icon(FontAwesomeIcons.plus, size: 14),
+                      label: Text(
+                        "ADD NEW WO",
+                        style: GoogleFonts.montserrat(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
-                    icon: const Icon(FontAwesomeIcons.plus, size: 16),
-                    label: const Text("ADD NEW WO"),
                   ),
                 ],
               ),
             ),
-
-            // Grid Content
             Expanded(
               child: StreamBuilder<List<Map<String, dynamic>>>(
                 stream: _profilesStream,
@@ -141,46 +159,36 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
                     return Center(child: Text('Error: ${snapshot.error}'));
                   }
                   if (!snapshot.hasData) {
-                    return const Center(child: CircularProgressIndicator());
+                    return const Center(
+                      child: CircularProgressIndicator(color: _primaryPink),
+                    );
                   }
 
                   final profiles = snapshot.data!;
-
                   if (profiles.isEmpty) {
-                    return Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            FontAwesomeIcons.boxOpen,
-                            size: 50,
-                            color: Colors.grey[300],
-                          ),
-                          const SizedBox(height: 10),
-                          const Text("No Wedding Organizers found."),
-                        ],
-                      ),
+                    return const Center(
+                      child: Text("No Wedding Organizers found."),
                     );
                   }
 
                   return SingleChildScrollView(
                     padding: EdgeInsets.symmetric(
-                      horizontal: isMobile ? 20 : 50,
-                      vertical: 10,
+                      horizontal: horizontalPadding,
+                      vertical: 8,
                     ),
                     child: ResponsiveGridView.builder(
                       physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: ResponsiveGridDelegate(
+                      gridDelegate: const ResponsiveGridDelegate(
                         minCrossAxisExtent: 320,
                         maxCrossAxisExtent: 420,
-                        mainAxisSpacing: 20,
-                        crossAxisSpacing: 20,
-                        childAspectRatio: 1.3,
+                        mainAxisSpacing: 16,
+                        crossAxisSpacing: 16,
+                        childAspectRatio: 1.5,
                       ),
                       shrinkWrap: true,
                       itemCount: profiles.length,
                       itemBuilder: (context, index) {
-                        return WOCard(profileId: profiles[index]['id']);
+                        return WOCard(profile: profiles[index]);
                       },
                     ),
                   );
@@ -194,39 +202,18 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
   }
 }
 
-// Widget Kartu WO
 class WOCard extends StatelessWidget {
-  final String profileId;
+  static const Color _primaryPink = Color(0xffE673B2);
 
-  const WOCard({super.key, required this.profileId});
+  final Map<String, dynamic> profile;
+  const WOCard({super.key, required this.profile});
 
   Future<Map<String, dynamic>?> _fetchWODetails() async {
-    // Menggunakan .select() biasa agar lebih ringan, View di database menangani join
-    final data =
-        await Supabase.instance.client
-            .from('wo_analytics_view')
-            .select()
-            .eq('wo_id', profileId)
-            .maybeSingle();
-    return data;
-  }
-
-  Future<void> _sendEmail(String? email) async {
-    if (email == null || email.isEmpty) return;
-    final Uri url = Uri.parse('mailto:$email');
-    if (!await launchUrl(url)) {
-      debugPrint('Could not launch $url');
-    }
-  }
-
-  String _formatDate(String? dateString) {
-    if (dateString == null) return "-";
-    try {
-      final DateTime date = DateTime.parse(dateString);
-      return "${date.day}/${date.month}/${date.year}";
-    } catch (e) {
-      return dateString;
-    }
+    return await Supabase.instance.client
+        .from('wo_analytics_view')
+        .select()
+        .eq('wo_id', profile['id'])
+        .maybeSingle();
   }
 
   @override
@@ -238,53 +225,39 @@ class WOCard extends StatelessWidget {
           return Container(
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.grey.shade200),
             ),
             child: const Center(
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: CircularProgressIndicator(
+                color: _primaryPink,
+                strokeWidth: 2.5,
+              ),
             ),
           );
         }
 
-        final woData = snapshot.data;
-        // Handle jika data view belum ready (misal user baru dibuat tapi view belum update)
-        if (woData == null) {
-          return Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(15),
-            ),
-            padding: const EdgeInsets.all(20),
-            child: const Center(child: Text("Loading Info...")),
-          );
-        }
-
-        final String companyName = woData['company_name'] ?? 'Unset Name';
-        final String ownerName = woData['owner_name'] ?? 'Unknown';
-        final String email = woData['email'] ?? '';
-        final String? logoUrl = woData['logo_url'];
-        final String createdDate = _formatDate(woData['account_created_at']);
-        final String lastLoginDate = _formatDate(woData['last_sign_in_at']);
+        final woData = snapshot.data ??
+            {
+              'wo_id': profile['id'],
+              'company_name': profile['full_name'] ?? 'Unset Name',
+              'owner_name': profile['full_name'] ?? 'Unknown',
+              'email': profile['email'] ?? '-',
+              'logo_url': null,
+              'total_projects': 0,
+              'total_team_members': 0,
+            };
 
         return GestureDetector(
-          onTap: () {
-            showDialog(
-              context: context,
-              builder: (context) => WODetailDialog(woData: woData),
-            );
-          },
+          onTap: () => showDialog(
+            context: context,
+            builder: (context) => WODetailDialog(woData: woData),
+          ),
           child: Container(
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(15),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  spreadRadius: 1,
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.grey.shade200),
             ),
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -292,116 +265,78 @@ class WOCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      width: 50,
-                      height: 50,
+                      width: 48,
+                      height: 48,
                       decoration: BoxDecoration(
-                        color: Colors.grey[100],
-                        borderRadius: BorderRadius.circular(10),
-                        image:
-                            logoUrl != null
-                                ? DecorationImage(
-                                  image: NetworkImage(logoUrl),
-                                  fit: BoxFit.cover,
-                                )
-                                : null,
-                      ),
-                      child:
-                          logoUrl == null
-                              ? const Icon(
-                                FontAwesomeIcons.building,
-                                color: Colors.grey,
-                                size: 20,
+                        color: const Color(0xffFFF5F9),
+                        borderRadius: BorderRadius.circular(8),
+                        image: woData['logo_url'] != null
+                            ? DecorationImage(
+                                image: NetworkImage(woData['logo_url']),
+                                fit: BoxFit.cover,
                               )
-                              : null,
+                            : null,
+                      ),
+                      child: woData['logo_url'] == null
+                          ? const Icon(
+                              FontAwesomeIcons.building,
+                              color: _primaryPink,
+                              size: 20,
+                            )
+                          : null,
                     ),
-                    const SizedBox(width: 15),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            companyName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            woData['company_name'] ?? 'Unset Name',
                             style: GoogleFonts.montserrat(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
-                              color: Colors.black87,
+                              color: Colors.black,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
+                          const SizedBox(height: 2),
                           Text(
-                            ownerName,
+                            woData['owner_name'] ?? 'Unknown',
                             style: GoogleFonts.montserrat(
                               fontSize: 12,
-                              color: Colors.grey[600],
+                              color: Colors.grey.shade600,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
                     ),
                   ],
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.calendar_today,
-                            size: 12,
-                            color: Colors.grey[400],
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            "Joined: $createdDate",
-                            style: GoogleFonts.montserrat(
-                              fontSize: 11,
-                              color: Colors.grey[600],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.access_time,
-                            size: 12,
-                            color: Colors.grey[400],
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            "Last Login: $lastLoginDate",
-                            style: GoogleFonts.montserrat(
-                              fontSize: 11,
-                              color: Colors.grey[600],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
                 SizedBox(
                   width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () => _sendEmail(email),
-                    icon: const Icon(Icons.email_outlined, size: 14),
-                    label: Text(
-                      "Contact",
-                      style: GoogleFonts.montserrat(fontSize: 12),
+                  child: OutlinedButton(
+                    onPressed: () => showDialog(
+                      context: context,
+                      builder: (context) => WODetailDialog(woData: woData),
                     ),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xffE673B2),
-                      side: const BorderSide(color: Color(0xffE673B2)),
-                      visualDensity: VisualDensity.compact,
+                      foregroundColor: _primaryPink,
+                      side: const BorderSide(color: _primaryPink),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: Text(
+                      "View Summary",
+                      style: GoogleFonts.montserrat(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
                       ),
                     ),
                   ),
@@ -415,187 +350,91 @@ class WOCard extends StatelessWidget {
   }
 }
 
-// Widget Dialog Detail
 class WODetailDialog extends StatelessWidget {
+  static const Color _primaryPink = Color(0xffE673B2);
+  static const Color _plum = Color(0xff917492);
+
   final Map<String, dynamic> woData;
   const WODetailDialog({super.key, required this.woData});
 
-  Future<void> _deleteAccount(BuildContext context) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder:
-          (context) => Dialog(
-            backgroundColor: Colors.transparent,
-            insetPadding: const EdgeInsets.symmetric(
-              horizontal: 40,
-              vertical: 24,
-            ),
-            child: Container(
-              padding: const EdgeInsets.all(24),
-              width: 400,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    "Delete Account?",
-                    style: GoogleFonts.montserrat(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 16,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    "Are you sure you want to delete '${woData['company_name']}'?\nThis will remove the user, projects, and all related data.",
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.montserrat(fontSize: 14),
-                  ),
-                  const SizedBox(height: 30),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      ElevatedButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xffD5D4DF),
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                        ),
-                        child: Text(
-                          "CANCEL",
-                          style: GoogleFonts.montserrat(
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xff5E5757),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      ElevatedButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xffDE6060),
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                        ),
-                        child: Text(
-                          "DELETE",
-                          style: GoogleFonts.montserrat(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-    );
-
-    if (confirm == true) {
-      try {
-        // PERBAIKAN: Menggunakan RPC (Fungsi SQL) untuk menghapus user secara tuntas
-        await Supabase.instance.client.rpc(
-          'delete_user_complete',
-          params: {'target_user_id': woData['wo_id']},
-        );
-
-        if (context.mounted) {
-          Navigator.pop(context); // Tutup Dialog
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text("Account and data successfully deleted"),
-            ),
-          );
-        }
-      } catch (e) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text("Error deleting account: $e")));
-        }
-      }
-    }
-  }
-
-  String _formatDate(String? dateString) {
-    if (dateString == null) return "-";
-    try {
-      final DateTime date = DateTime.parse(dateString);
-      return "${date.day}/${date.month}/${date.year} ${date.hour}:${date.minute}";
-    } catch (e) {
-      return dateString;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final int projects = woData['total_projects'] ?? 0;
-    final int teams = woData['total_team_members'] ?? 0;
-
     return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Container(
-        padding: const EdgeInsets.all(30),
-        width: 450,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-        ),
+        padding: const EdgeInsets.all(28),
+        width: 440,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              woData['company_name'] ?? "WO Details",
+              woData['company_name'] ?? "Details",
               style: GoogleFonts.montserrat(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
+                color: Colors.black,
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 5),
+            const SizedBox(height: 6),
             Text(
               woData['email'] ?? '-',
-              style: const TextStyle(color: Colors.grey),
+              style: GoogleFonts.montserrat(
+                fontSize: 13,
+                color: Colors.grey.shade600,
+              ),
             ),
-            const SizedBox(height: 5),
-            Text(
-              "Last Active: ${_formatDate(woData['last_sign_in_at'])}",
-              style: GoogleFonts.montserrat(fontSize: 12, color: Colors.green),
-            ),
-            const SizedBox(height: 30),
+            const SizedBox(height: 22),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                _statItem("Projects", projects.toString(), Colors.blue),
-                _statItem("Teams", teams.toString(), Colors.orange),
+                Expanded(
+                  child: _statItem(
+                    "Projects",
+                    (woData['total_projects'] ?? 0).toString(),
+                    _plum,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _statItem(
+                    "Teams",
+                    (woData['total_team_members'] ?? 0).toString(),
+                    _primaryPink,
+                  ),
+                ),
               ],
             ),
-            const SizedBox(height: 40),
+            const SizedBox(height: 28),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: () => _deleteAccount(context),
+                onPressed: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => WODetailsScreen(woData: woData),
+                    ),
+                  );
+                },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xffFFEEEE),
-                  foregroundColor: Colors.red,
+                  backgroundColor: _primaryPink,
+                  foregroundColor: Colors.white,
                   elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  padding: const EdgeInsets.symmetric(vertical: 15),
                 ),
-                icon: const Icon(Icons.delete_outline),
-                label: const Text("DELETE ACCOUNT"),
+                icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                label: Text(
+                  "GO TO WO DETAILS",
+                  style: GoogleFonts.montserrat(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
               ),
             ),
           ],
@@ -605,34 +444,45 @@ class WODetailDialog extends StatelessWidget {
   }
 
   Widget _statItem(String label, String value, Color color) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: GoogleFonts.montserrat(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            color: color,
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: GoogleFonts.montserrat(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
           ),
-        ),
-        Text(
-          label,
-          style: GoogleFonts.montserrat(fontSize: 12, color: Colors.grey),
-        ),
-      ],
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: GoogleFonts.montserrat(
+              fontSize: 12,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-// Modal Tambah WO Baru
 class AddWOModal extends StatefulWidget {
   const AddWOModal({super.key});
-
   @override
   State<AddWOModal> createState() => _AddWOModalState();
 }
 
 class _AddWOModalState extends State<AddWOModal> {
+  static const Color _primaryPink = Color(0xffE673B2);
+
   final _formKey = GlobalKey<FormState>();
   final _companyNameController = TextEditingController();
   final _ownerNameController = TextEditingController();
@@ -640,13 +490,21 @@ class _AddWOModalState extends State<AddWOModal> {
   final _passwordController = TextEditingController();
   bool _isLoading = false;
 
+  @override
+  void dispose() {
+    _companyNameController.dispose();
+    _ownerNameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
   Future<void> _registerWO() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
 
-    const String mySupabaseUrl = 'https://hpzufhjbywxnkzcgjpsr.supabase.co';
-    const String mySupabaseKey =
-        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhwenVmaGpieXd4bmt6Y2dqcHNyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjMzMDQxOTcsImV4cCI6MjA3ODg4MDE5N30.NmzK3ve9vdYIF8cg9uIXkGKioHUi4rovOnkOJpuNogU';
+    const String mySupabaseUrl = 'https://khlfonsyuishrddqwvwp.supabase.co';
+    const String mySupabaseKey = 'sb_publishable_XkU3eOF8kefa7qJwngUJJw_GqcnLLrl';
 
     try {
       final url = Uri.parse('$mySupabaseUrl/auth/v1/signup');
@@ -660,17 +518,12 @@ class _AddWOModalState extends State<AddWOModal> {
       );
 
       if (response.statusCode != 200) {
-        final errorData = jsonDecode(response.body);
-        throw errorData['msg'] ??
-            errorData['error_description'] ??
-            "Failed to create account";
+        throw jsonDecode(response.body)['msg'] ?? "Failed to create account";
       }
 
       final responseData = jsonDecode(response.body);
-      final newUserId = responseData['id'] ?? responseData['user']?['id'];
+      final newUserId = responseData['id'] ?? responseData['user']['id'];
       final newUserToken = responseData['access_token'];
-
-      if (newUserId == null) throw "Failed to retrieve User ID.";
 
       final tempRestClient = PostgrestClient(
         '$mySupabaseUrl/rest/v1',
@@ -680,7 +533,6 @@ class _AddWOModalState extends State<AddWOModal> {
         },
       );
 
-      // Insert Profile
       await tempRestClient.from('profiles').upsert({
         'id': newUserId,
         'full_name': _ownerNameController.text.trim(),
@@ -688,8 +540,6 @@ class _AddWOModalState extends State<AddWOModal> {
         'is_active': true,
         'email': _emailController.text.trim(),
       });
-
-      // Insert Settings
       await tempRestClient.from('company_settings').insert({
         'owner_id': newUserId,
         'company_name': _companyNameController.text.trim(),
@@ -699,19 +549,15 @@ class _AddWOModalState extends State<AddWOModal> {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Wedding Organizer Account Created Successfully'),
+            content: Text('Account Created Successfully'),
             backgroundColor: Colors.green,
           ),
         );
       }
     } catch (e) {
       if (mounted) {
-        String msg = e.toString();
-        if (msg.contains("User already registered")) {
-          msg = "Email is already registered.";
-        }
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(msg), backgroundColor: Colors.red),
+          SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -722,84 +568,65 @@ class _AddWOModalState extends State<AddWOModal> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Container(
         padding: const EdgeInsets.all(24),
-        width: 500,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-        ),
+        width: 480,
         child: Form(
           key: _formKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 "Register New WO",
                 style: GoogleFonts.montserrat(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
+                  color: Colors.black,
                 ),
               ),
               const SizedBox(height: 20),
-              _buildTextField(_companyNameController, "Company Name"),
-              const SizedBox(height: 15),
-              _buildTextField(_ownerNameController, "Owner Full Name"),
-              const SizedBox(height: 15),
-              _buildTextField(_emailController, "Email (Login)"),
-              const SizedBox(height: 15),
-              _buildTextField(_passwordController, "Password", obscure: true),
-              const SizedBox(height: 30),
+              _buildField(_companyNameController, "Company Name"),
+              _buildField(_ownerNameController, "Owner Name"),
+              _buildField(_emailController, "Email"),
+              _buildField(_passwordController, "Password", obscure: true),
+              const SizedBox(height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  ElevatedButton(
+                  TextButton(
                     onPressed: () => Navigator.pop(context),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xffD5D4DF),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(5),
-                      ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.grey.shade700,
                     ),
-                    child: Text(
-                      "CANCEL",
-                      style: GoogleFonts.montserrat(
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xff5E5757),
-                      ),
-                    ),
+                    child: const Text("CANCEL"),
                   ),
                   const SizedBox(width: 10),
                   ElevatedButton(
                     onPressed: _isLoading ? null : _registerWO,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xffE673B2),
+                      backgroundColor: _primaryPink,
+                      foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(5),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 12,
                       ),
                     ),
-                    child:
-                        _isLoading
-                            ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            )
-                            : Text(
-                              "REGISTER",
-                              style: GoogleFonts.montserrat(
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
+                    child: _isLoading
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
                             ),
+                          )
+                        : const Text("REGISTER"),
                   ),
                 ],
               ),
@@ -810,29 +637,33 @@ class _AddWOModalState extends State<AddWOModal> {
     );
   }
 
-  Widget _buildTextField(
+  Widget _buildField(
     TextEditingController controller,
     String label, {
     bool obscure = false,
   }) {
-    return TextFormField(
-      controller: controller,
-      obscureText: obscure,
-      style: GoogleFonts.montserrat(),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: GoogleFonts.montserrat(color: Colors.grey),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: TextFormField(
+        controller: controller,
+        obscureText: obscure,
+        decoration: InputDecoration(
+          labelText: label,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: _primaryPink, width: 1.5),
+          ),
         ),
+        validator: (v) => (v == null || v.isEmpty) ? "Required" : null,
       ),
-      validator:
-          (v) =>
-              (v == null || v.isEmpty)
-                  ? "Required"
-                  : (obscure && v.length < 6 ? "Min 6 chars" : null),
     );
   }
 }

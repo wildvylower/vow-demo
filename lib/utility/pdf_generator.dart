@@ -1,5 +1,5 @@
 import 'dart:typed_data';
-import 'dart:convert'; // Import JSON
+import 'dart:convert'; 
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -17,7 +17,6 @@ class PdfInvoiceApi {
   static Future<void> generate(Map<String, dynamic> invoice) async {
     final pdf = pw.Document();
 
-    // Hitung
     final double subtotal = (invoice['subtotal'] ?? 0).toDouble();
     final double discountPercent = (invoice['discount'] ?? 0).toDouble();
     final double taxPercent = (invoice['tax_rate'] ?? 0).toDouble();
@@ -27,7 +26,7 @@ class PdfInvoiceApi {
     final double taxAmount = taxable * (taxPercent / 100);
     final double total = taxable + taxAmount;
 
-    // Company Data
+  
     final company = invoice['company'] ?? {};
     final String companyName = company['company_name'] ?? 'VOW ORGANIZER';
     final String bankDetails =
@@ -37,7 +36,7 @@ class PdfInvoiceApi {
         company['invoice_footer_notes'] ??
         'Note: Please include invoice number in transfer news.';
 
-    // Status
+ 
     final String status =
         (invoice['status'] ?? 'PENDING').toString().toUpperCase();
     PdfColor statusColor = PdfColors.red;
@@ -50,16 +49,14 @@ class PdfInvoiceApi {
         margin: const pw.EdgeInsets.all(40),
         build: (pw.Context context) {
           return [
-            // 1. HEADER
             _buildHeader(invoice, companyName),
             pw.SizedBox(height: 30),
 
-            // 2. TITLE & STATUS
             pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 _buildTitle(invoice),
-                // STATUS BADGE
+             
                 pw.Container(
                   padding: const pw.EdgeInsets.symmetric(
                     horizontal: 10,
@@ -83,11 +80,9 @@ class PdfInvoiceApi {
 
             pw.SizedBox(height: 20),
 
-            // 3. TABLE (Support JSON List)
             _buildInvoiceTable(invoice, subtotal),
             pw.SizedBox(height: 20),
 
-            // 4. BOTTOM
             pw.Row(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
@@ -170,7 +165,6 @@ class PdfInvoiceApi {
   }
 
   static pw.Widget _buildTitle(Map<String, dynamic> invoice) {
-    // Pakai Issue Date saja sebagai "Date"
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
@@ -218,7 +212,6 @@ class PdfInvoiceApi {
     final headers = ['Item', 'Description', 'Qty', 'Price', 'Total'];
     List<List<String>> data = [];
 
-    // Cek apakah item_description adalah JSON List
     try {
       final desc = invoice['item_description'];
       if (desc != null && desc.toString().startsWith('[')) {
@@ -235,17 +228,15 @@ class PdfInvoiceApi {
           ]);
         }
       } else {
-        // Fallback Single Item
         data.add([
           invoice['item_name'] ?? 'Item',
           (invoice['item_description'] ?? '').toString().trim(),
           (invoice['quantity'] ?? 1).toString(),
-          currencyFormat.format(subtotal), // Asumsi price = subtotal jika qty 1
+          currencyFormat.format(subtotal), 
           currencyFormat.format(subtotal),
         ]);
       }
     } catch (e) {
-      // Fallback error
       data.add([
         invoice['item_name'] ?? 'Item',
         '-',

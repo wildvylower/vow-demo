@@ -26,12 +26,10 @@ class _HeaderState extends State<Header> {
     _fetchUserProfile();
   }
 
-  // --- LOGIKA BARU: CENTRALIZED AVATAR (COMPANY LOGO) ---
   Future<void> _fetchUserProfile() async {
     try {
       final user = supabase.auth.currentUser;
       if (user != null) {
-        // 1. Ambil info dasar user yang login
         final userData =
             await supabase
                 .from('profiles')
@@ -45,9 +43,7 @@ class _HeaderState extends State<Header> {
           String roleDisplay = roleRaw.replaceAll('_', ' ');
           String? targetManagerId;
 
-          // 2. Tentukan Siapa Manajernya (Sumber Foto)
           if (roleRaw == 'client') {
-            // Jika Client: Cari owner_id dari project dia
             final projectData =
                 await supabase
                     .from('projects')
@@ -56,14 +52,11 @@ class _HeaderState extends State<Header> {
                     .maybeSingle();
             targetManagerId = projectData?['owner_id'];
           } else if (roleRaw == 'MANAJEMEN_WO') {
-            // Jika Manager: Pakai ID sendiri
             targetManagerId = user.id;
           } else {
-            // Jika Tim Internal: Pakai manager_id dari profilnya
             targetManagerId = userData['manager_id'];
           }
 
-          // 3. Ambil Foto Profil milik Manager (Perusahaan)
           String? companyAvatar;
           if (targetManagerId != null) {
             final managerData =
@@ -77,9 +70,9 @@ class _HeaderState extends State<Header> {
 
           if (mounted) {
             setState(() {
-              userName = name; // Nama tetap nama user asli
-              userRole = roleDisplay; // Role tetap role asli
-              avatarUrl = companyAvatar; // Foto pakai foto Manager/Perusahaan
+              userName = name; 
+              userRole = roleDisplay; 
+              avatarUrl = companyAvatar; 
             });
           }
         }
@@ -100,10 +93,8 @@ class _HeaderState extends State<Header> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          // KANAN: Notifikasi & Profil
           Row(
             children: [
-              // Profil Area
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -115,7 +106,6 @@ class _HeaderState extends State<Header> {
                 ),
                 child: Row(
                   children: [
-                    // Avatar Image (Sekarang menampilkan Foto Manager/Perusahaan)
                     CircleAvatar(
                       radius: 18,
                       backgroundColor: const Color(0xffE673B2),
@@ -136,8 +126,6 @@ class _HeaderState extends State<Header> {
                               )
                               : null,
                     ),
-
-                    // Nama & Role (Hanya tampil di Desktop/Tablet)
                     if (!isMobile) ...[
                       const SizedBox(width: 10),
                       Column(
@@ -145,7 +133,7 @@ class _HeaderState extends State<Header> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            userName, // Nama User Asli
+                            userName, 
                             style: GoogleFonts.montserrat(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
@@ -153,7 +141,7 @@ class _HeaderState extends State<Header> {
                             ),
                           ),
                           Text(
-                            userRole.toUpperCase(), // Role User Asli
+                            userRole.toUpperCase(), 
                             style: GoogleFonts.montserrat(
                               fontSize: 10,
                               color: Colors.grey,

@@ -13,13 +13,10 @@ class MyProfilePage extends StatefulWidget {
 class _MyProfilePageState extends State<MyProfilePage> {
   final supabase = Supabase.instance.client;
 
-  // Profile Controllers
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   String? _avatarUrl;
   String? _role;
-
-  // Password Controllers
   final _oldPassController = TextEditingController();
   final _newPassController = TextEditingController();
   final _confirmPassController = TextEditingController();
@@ -75,7 +72,6 @@ class _MyProfilePageState extends State<MyProfilePage> {
     }
   }
 
-  // --- UPDATE PROFILE INFO (Nama Only) ---
   Future<void> _updateProfileInfo() async {
     setState(() => _isSavingProfile = true);
     try {
@@ -100,10 +96,7 @@ class _MyProfilePageState extends State<MyProfilePage> {
       if (mounted) setState(() => _isSavingProfile = false);
     }
   }
-
-  // --- CHANGE PASSWORD LOGIC (Dengan Verifikasi) ---
   Future<void> _changePassword() async {
-    // 1. Validasi Input Dasar
     if (_oldPassController.text.isEmpty ||
         _newPassController.text.isEmpty ||
         _confirmPassController.text.isEmpty) {
@@ -132,10 +125,6 @@ class _MyProfilePageState extends State<MyProfilePage> {
     try {
       final user = supabase.auth.currentUser;
       if (user == null || user.email == null) return;
-
-      // 2. VERIFIKASI PASSWORD LAMA
-      // Kita coba login ulang dengan password lama.
-      // Jika gagal, berarti password lama salah.
       try {
         await supabase.auth.signInWithPassword(
           email: user.email,
@@ -145,8 +134,6 @@ class _MyProfilePageState extends State<MyProfilePage> {
         throw "Incorrect old password. Please try again.";
       }
 
-      // 3. UPDATE PASSWORD BARU
-      // Jika login sukses (tidak throw error), lanjut update password
       await supabase.auth.updateUser(
         UserAttributes(password: _newPassController.text),
       );
@@ -158,7 +145,6 @@ class _MyProfilePageState extends State<MyProfilePage> {
             backgroundColor: Colors.green,
           ),
         );
-        // Reset fields
         _oldPassController.clear();
         _newPassController.clear();
         _confirmPassController.clear();
@@ -208,7 +194,6 @@ class _MyProfilePageState extends State<MyProfilePage> {
               const SizedBox(height: 30),
             ],
 
-            // --- HEADER SECTION (Avatar & Basic Info) ---
             Center(
               child: Column(
                 children: [
@@ -248,7 +233,6 @@ class _MyProfilePageState extends State<MyProfilePage> {
             ),
             const SizedBox(height: 40),
 
-            // --- SECTION 1: PERSONAL INFORMATION ---
             _buildSectionTitle("Personal Information"),
             const SizedBox(height: 20),
             _buildLabel("FULL NAME"),
@@ -309,7 +293,6 @@ class _MyProfilePageState extends State<MyProfilePage> {
             const Divider(),
             const SizedBox(height: 30),
 
-            // --- SECTION 2: CHANGE PASSWORD ---
             _buildSectionTitle("Security & Password"),
             const SizedBox(height: 20),
 
@@ -398,7 +381,7 @@ class _MyProfilePageState extends State<MyProfilePage> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(
                       0xff7D7492,
-                    ), // Warna beda untuk Security
+                    ), 
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(

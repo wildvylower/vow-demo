@@ -20,7 +20,6 @@ class Vendornavigator extends StatefulWidget {
 
 enum VendorStatus { DP, paid, pending }
 
-// Enum filter tetap ada jika dibutuhkan logika internal, tapi UI tombolnya dihapus
 enum filterVendor { noFilter, venue, catering, decoration, others }
 
 enum category { venue, catering, decoration, others }
@@ -30,7 +29,6 @@ class VendorState extends State<Vendornavigator> {
   int Vendor_index = 0;
   String _userRole = 'TIM_INTERNAL_WO';
 
-  // 1. Key untuk Auto Refresh halaman Vendor
   int _refreshKey = 0;
 
   final List<Map<String, dynamic>> _navItems = [
@@ -67,12 +65,11 @@ class VendorState extends State<Vendornavigator> {
       case 0:
         return DocumentsPage(projectId: widget.projectId);
       case 1:
-        // 2. Pasang Key disini. Saat _refreshKey berubah, VendorPage akan di-rebuild (init ulang)
         return VendorPage(
           key: ValueKey("vendor_$_refreshKey"),
           projectId: widget.projectId,
           searchQuery: searchQuery,
-          filter: filterVendor.noFilter, // Default
+          filter: filterVendor.noFilter, 
         );
       default:
         return Container();
@@ -154,9 +151,6 @@ class VendorState extends State<Vendornavigator> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          // --- TOMBOL FILTER DIHAPUS ---
-
-                          // Search Bar (Expanded jika desktop)
                           if (!isMobile)
                             Expanded(
                               child: searchBar(
@@ -250,7 +244,6 @@ class VendorState extends State<Vendornavigator> {
                 ),
           );
 
-          // 3. Trigger Refresh jika Add Sukses
           if (result == true) {
             setState(() {
               _refreshKey++;
@@ -290,14 +283,12 @@ class _addVendorState extends State<addVendor> {
     _fetchGlobalVendors();
   }
 
-  // REVISI: Fetch Vendor dengan Logika Exclude (Jangan tampilkan yang sudah ada)
   Future<void> _fetchGlobalVendors() async {
     try {
       final client = Supabase.instance.client;
       final user = client.auth.currentUser;
       if (user == null) return;
 
-      // 1. Ambil Manager ID
       final profileData =
           await client
               .from('profiles')
@@ -310,7 +301,6 @@ class _addVendorState extends State<addVendor> {
               ? profileData['id']
               : profileData['manager_id'];
 
-      // 2. Ambil Vendor yang SUDAH ada di Project ini
       final existingVendorsRes = await client
           .from('project_vendors')
           .select('vendor_id')
@@ -319,14 +309,12 @@ class _addVendorState extends State<addVendor> {
       final Set<String> existingVendorIds =
           existingVendorsRes.map((e) => e['vendor_id'] as String).toSet();
 
-      // 3. Ambil SEMUA Vendor milik Manager
       final allVendorsRes = await client
           .from('vendors')
           .select('id, name, category')
           .eq('owner_id', managerId)
           .order('name');
 
-      // 4. FILTER: Hanya tampilkan vendor yang BELUM ada di project
       final filteredVendors =
           List<Map<String, dynamic>>.from(allVendorsRes).where((v) {
             return !existingVendorIds.contains(v['id']);
@@ -352,7 +340,7 @@ class _addVendorState extends State<addVendor> {
         'vendor_id': selectedVendorId,
       });
       if (mounted) {
-        Navigator.pop(context, true); // Return true untuk refresh parent
+        Navigator.pop(context, true); 
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text("Vendor added!")));

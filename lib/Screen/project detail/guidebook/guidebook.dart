@@ -1040,7 +1040,7 @@ class GuidebookEditState extends State<GuidebookEdit> {
                           ),
                         ),
 
-                        // 2.editor tengah
+                        // editor 
                         Expanded(
                           child: Column(
                             children: [

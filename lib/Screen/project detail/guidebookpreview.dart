@@ -140,7 +140,7 @@ class GuidebookPreviewState extends State<GuidebookPreview> {
   }
 }
 
-// --- NEW STYLED DIALOG ---
+
 
 class GuidebookWarningDialog extends StatefulWidget {
   const GuidebookWarningDialog({super.key});
@@ -154,9 +154,7 @@ class _GuidebookWarningDialogState extends State<GuidebookWarningDialog> {
 
   @override
   Widget build(BuildContext context) {
-    // Logic scale diambil mirip dengan yang ada di DeleteTaskDialog
     final isMobile = ResponsiveBreakpoints.of(context).isMobile;
-    // Kita asumsikan scale 1.0 jika tidak dipassing, atau ambil dari width screen
     final screenWidth = MediaQuery.of(context).size.width;
     final scale = isMobile ? 1.0 : (screenWidth / 1400).clamp(0.8, 1.0);
     final effectiveScale = isMobile ? 1.0 : scale;
@@ -172,16 +170,15 @@ class _GuidebookWarningDialogState extends State<GuidebookWarningDialog> {
         width:
             isMobile
                 ? double.infinity
-                : 450 * scale, // Agak lebih lebar karena konten teks banyak
+                : 450 * scale, 
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(20), // Konsisten dengan referensi
+          borderRadius: BorderRadius.circular(20),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Title dengan Icon
             Row(
               children: [
                 Icon(
@@ -201,7 +198,6 @@ class _GuidebookWarningDialogState extends State<GuidebookWarningDialog> {
             ),
             SizedBox(height: 20 * effectiveScale),
 
-            // Content
             Text(
               "The Guidebook module will fetch project data automatically ONLY ONCE upon creation.",
               style: GoogleFonts.montserrat(
@@ -212,21 +208,20 @@ class _GuidebookWarningDialogState extends State<GuidebookWarningDialog> {
             ),
             SizedBox(height: 15 * effectiveScale),
 
-            // Red Warning Box
             Container(
               padding: EdgeInsets.all(12 * effectiveScale),
               decoration: BoxDecoration(
-                color: const Color(0xffFFF2F2), // Light Red background
+                color: const Color(0xffFFF2F2),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: const Color(0xffDE6060).withOpacity(0.3),
+                  color: const Color(0xffDE6060).withValues(alpha:0.3)
                 ),
               ),
               child: Text(
                 "After creating guidebook, any subsequent changes to project details (e.g., venue, date, vendors) will NOT update the Guidebook automatically.",
                 style: GoogleFonts.montserrat(
                   fontSize: 12 * effectiveScale,
-                  color: const Color(0xffDE6060), // Red Text
+                  color: const Color(0xffDE6060), 
                   fontWeight: FontWeight.w500,
                   fontStyle: FontStyle.italic,
                 ),
@@ -234,7 +229,7 @@ class _GuidebookWarningDialogState extends State<GuidebookWarningDialog> {
             ),
             SizedBox(height: 20 * effectiveScale),
 
-            // Checkbox
+          
             GestureDetector(
               onTap: () {
                 setState(() {
@@ -249,7 +244,7 @@ class _GuidebookWarningDialogState extends State<GuidebookWarningDialog> {
                     height: 24 * effectiveScale,
                     child: Checkbox(
                       value: _isUnderstood,
-                      activeColor: const Color(0xffE673B2), // Theme Pink
+                      activeColor: const Color(0xffE673B2), 
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(4),
                       ),
@@ -275,11 +270,9 @@ class _GuidebookWarningDialogState extends State<GuidebookWarningDialog> {
             ),
             SizedBox(height: 30 * effectiveScale),
 
-            // Buttons
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                // Cancel Button (Konsisten dengan referensi)
                 ElevatedButton(
                   onPressed: () => Navigator.pop(context, false),
                   style: ElevatedButton.styleFrom(
@@ -304,16 +297,12 @@ class _GuidebookWarningDialogState extends State<GuidebookWarningDialog> {
                 ),
                 SizedBox(width: 10 * effectiveScale),
 
-                // Confirm Button
-                // Menggunakan Style fisik yang sama, tapi warna Primary (Pink/Blue)
-                // karena ini bukan aksi Delete (Destruktif) melainkan Create (Positif).
                 ElevatedButton(
                   onPressed:
                       _isUnderstood
                           ? () => Navigator.pop(context, true)
-                          : null, // Disabled if not checked
+                          : null, 
                   style: ElevatedButton.styleFrom(
-                    // Jika disabled gunakan warna abu, jika aktif gunakan warna tema (Pink)
                     backgroundColor:
                         _isUnderstood
                             ? const Color(0xffE673B2)

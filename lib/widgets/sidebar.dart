@@ -61,7 +61,7 @@ class _SidebarState extends State<Sidebar> {
           )
           .toList();
     }
-    // 2. menu sidebar jika role == tim internal
+    // menu sidebar jika role == tim internal
     else if (widget.userRole == 'TIM_INTERNAL_WO') {
       return _allNavItems
           .where(

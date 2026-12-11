@@ -12,7 +12,7 @@ final currencyFormatter = NumberFormat.currency(
   decimalDigits: 0,
 );
 
-// 1. Kolom Invoice
+
 ColumnWidgetModel getInvoiceColumnList(
   BuildContext context,
   double effectiveScale,
@@ -65,7 +65,6 @@ ColumnWidgetModel getInvoiceColumnList(
       label: 'Actions',
       orderNumber: 6,
       columnType: RowFieldWidgetType.customWidget,
-      // REVISI: Width Desktop diperkecil (dari 25 jadi 30) tapi cukup untuk 3 ikon rapat
       fixedWidth: isMobile ? 20 : 20,
     ),
   ];
@@ -83,7 +82,6 @@ ColumnWidgetModel getInvoiceColumnList(
   );
 }
 
-// 2. Data Rows
 List<RowWidgetModel> getInvoiceTableData({
   required BuildContext context,
   required double effectiveScale,
@@ -99,20 +97,17 @@ List<RowWidgetModel> getInvoiceTableData({
   final dataToUse = invoiceData ?? [];
 
   for (var item in dataToUse) {
-    // Warna status
     Color statusColor = Colors.black;
     String statusText = (item['status'] ?? '-').toString().toUpperCase();
     if (statusText == 'PAID') statusColor = Colors.green;
     if (statusText == 'DP') statusColor = Colors.orange;
     if (statusText == 'PENDING') statusColor = Colors.red;
 
-    // Tampilan Tanggal
     String dateDisplay = item['issue_date'] ?? '-';
 
     rows.add(
       RowWidgetModel(
         rowFieldList: [
-          // 1. No
           RowFieldWidgetModel(
             columnHeaderModel: columnWidgetModel.columnsList[0],
             value: item['invoice_number'] ?? '-',
@@ -122,7 +117,6 @@ List<RowWidgetModel> getInvoiceTableData({
               fontWeight: FontWeight.bold,
             ),
           ),
-          // 2. Item Name
           RowFieldWidgetModel(
             columnHeaderModel: columnWidgetModel.columnsList[1],
             value: item['item_name'] ?? '-',
@@ -131,7 +125,6 @@ List<RowWidgetModel> getInvoiceTableData({
               fontSize: 12 * effectiveScale,
             ),
           ),
-          // 3. Date
           RowFieldWidgetModel(
             columnHeaderModel: columnWidgetModel.columnsList[2],
             value: dateDisplay,
@@ -140,7 +133,6 @@ List<RowWidgetModel> getInvoiceTableData({
               fontSize: 12 * effectiveScale,
             ),
           ),
-          // 4. Amount
           RowFieldWidgetModel(
             columnHeaderModel: columnWidgetModel.columnsList[3],
             value: item['amount'] ?? '0',
@@ -150,7 +142,6 @@ List<RowWidgetModel> getInvoiceTableData({
               fontWeight: FontWeight.bold,
             ),
           ),
-          // 5. Status
           RowFieldWidgetModel(
             columnHeaderModel: columnWidgetModel.columnsList[4],
             value: statusText,
@@ -160,7 +151,6 @@ List<RowWidgetModel> getInvoiceTableData({
               fontWeight: FontWeight.bold,
             ),
           ),
-          // 6. Actions (Responsive)
           RowFieldWidgetModel(
             columnHeaderModel: columnWidgetModel.columnsList[5],
             value: _invoiceActionButtons(
@@ -189,7 +179,6 @@ Widget _invoiceActionButtons(
   Function(Map<String, dynamic>)? onDelete,
   Function(Map<String, dynamic>)? onGeneratePdf,
 }) {
-  // --- MOBILE: POPUP MENU ---
   if (isMobile) {
     return PopupMenuButton<String>(
       padding: EdgeInsets.zero,
@@ -251,7 +240,6 @@ Widget _invoiceActionButtons(
     );
   }
 
-  // --- DESKTOP: ROW ICONS (JARAK RAPAT) ---
   return Row(
     mainAxisSize: MainAxisSize.min,
     mainAxisAlignment: MainAxisAlignment.center,
@@ -267,7 +255,6 @@ Widget _invoiceActionButtons(
         onPressed: () => onEdit?.call(item),
         tooltip: "Edit Invoice",
       ),
-      // REVISI: Jarak diperkecil (4) agar rapat seperti di Task
       SizedBox(width: 4 * effectiveScale),
       IconButton(
         icon: FaIcon(
@@ -280,7 +267,6 @@ Widget _invoiceActionButtons(
         onPressed: () => onGeneratePdf?.call(item),
         tooltip: "Download PDF",
       ),
-      // REVISI: Jarak diperkecil (4)
       SizedBox(width: 4 * effectiveScale),
       IconButton(
         icon: Icon(

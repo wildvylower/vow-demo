@@ -20,10 +20,8 @@ class _ReportPageState extends State<ReportPage> {
   bool _isLoading = true;
   final supabase = Supabase.instance.client;
 
-  // Filter State
   DateRangeFilter _selectedFilter = DateRangeFilter.days30;
 
-  // Data Variables
   int _totalTask = 0;
   int _completedTask = 0;
   int _onProgressTask = 0;
@@ -47,7 +45,6 @@ class _ReportPageState extends State<ReportPage> {
         return;
       }
 
-      // 1. TENTUKAN BATAS WAKTU
       DateTime now = DateTime.now();
       DateTime startDate;
       switch (_selectedFilter) {
@@ -63,8 +60,6 @@ class _ReportPageState extends State<ReportPage> {
       }
       final startDateStr = startDate.toIso8601String();
 
-      // 2. FETCH PROJECT
-      // PERBAIKAN: Ambil 'total_budget_limit' dari tabel projects
       final projects = await supabase
           .from('projects')
           .select('id, project_name, event_date, total_budget_limit')
@@ -74,7 +69,6 @@ class _ReportPageState extends State<ReportPage> {
 
       final projectIds = (projects as List).map((e) => e['id']).toList();
 
-      // --- A. TASK PERFORMANCE ---
       if (projectIds.isNotEmpty) {
         final tasks = await supabase
             .from('tasks')
@@ -91,7 +85,6 @@ class _ReportPageState extends State<ReportPage> {
         _onProgressTask = 0;
       }
 
-      // --- B. TEAM PARTICIPATION LOGIC ---
       final teams = await supabase
           .from('team_members')
           .select()
@@ -120,7 +113,6 @@ class _ReportPageState extends State<ReportPage> {
       tempTeams.sort((a, b) => b['event_count'].compareTo(a['event_count']));
       _teamMembers = tempTeams;
 
-      // --- C. BUDGET VS ACTUAL (PERBAIKAN UTAMA) ---
       final topProjects = projects.take(5).toList();
       List<Map<String, dynamic>> budgetStats = [];
 
@@ -138,8 +130,6 @@ class _ReportPageState extends State<ReportPage> {
           totalAct += (b['actual_cost'] as num?)?.toDouble() ?? 0.0;
         }
 
-        // LOGIKA BARU:
-        // Ambil Limit Project dulu. Jika 0, baru pakai total estimasi item.
         double projectLimit =
             (p['total_budget_limit'] as num?)?.toDouble() ?? 0.0;
         double finalBudgetDisplay =
@@ -153,7 +143,6 @@ class _ReportPageState extends State<ReportPage> {
       }
       _projectBudgetStats = budgetStats;
 
-      // --- D. MONTHLY FREQUENCY ---
       Map<int, int> monthCounts = {};
       for (var p in projects) {
         if (p['event_date'] != null) {
